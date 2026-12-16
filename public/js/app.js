@@ -34,7 +34,7 @@ document.addEventListener('focusout', flush, true);
 
 function signedOut(msg = '') {
   view.innerHTML = `<section class="gate">
-    <img src="logo.png" alt="" width="120" height="112"><h1>LEGENDS</h1>
+    <img src="logo.png" alt="" width="136" height="136"><h1>LEGENDS</h1>
     <p>Party planning for WoE and WoC. Sign in with the Google account an admin added.</p>
     ${msg ? `<p class="err" role="alert">${msg}</p>` : ''}
     <button class="btn gold" id="signin">Sign in with Google</button></section>`;

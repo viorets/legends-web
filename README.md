@@ -28,6 +28,8 @@ Locally the app talks to the emulators with the `demo-legends` project, so nothi
 
 Seed from the Google Sheets: download "[ROM] LEGENDS Party" and "LEGENDS Class Update Form (Responses)" as .xlsx, then
 `python -I tools/sheet_to_seed.py party.xlsx form.xlsx` and upload `tools/out/seed.json` in Admin → Data.
+The logo and tab icons are built from the guild logo on white: `python tools/make_icons.py "LEGENDS GUILD 6-6 (1).png"` (needs Pillow, numpy, scipy) rewrites `public/logo.png`, `icon-16/32/180.png` and `favicon.ico`.
+
 Inheritance skills and their icons come from romhb.de/inheritance: `python tools/fetch_skills.py` rewrites `public/js/skills.js` and `public/icons/skills/`. Rerun it when the game adds skills.
 
 ## Party image

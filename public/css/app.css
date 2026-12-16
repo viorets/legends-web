@@ -35,8 +35,8 @@ code { font-size: 12px; background: var(--paper); padding: 1px 4px; }
 /* Top bar */
 .top { position: sticky; top: 0; z-index: 10; height: 56px; background: var(--ink) var(--banner); color: #fff; display: flex; align-items: center; gap: 24px; padding: 0 24px; }
 /* The wordmark copies the banner: Montserrat Black italic with a gold-to-orange fill. Everything a player reads stays Noto. */
-.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
-.brand img { width: 40px; height: auto; filter: drop-shadow(0 0 2px rgba(255, 190, 120, .45)); }
+.brand { display: flex; align-items: center; gap: 6px; text-decoration: none; }
+.brand img { width: 46px; height: 46px; } /* logo.png carries its own plum shadow (tools/make_icons.py) */
 .wm, .gate h1 { font: italic 900 26px/1 var(--display); background: var(--wordmark); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .5)); padding-right: .1em; }
 .tabs { display: flex; gap: 4px; }
@@ -281,7 +281,7 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
   background: linear-gradient(160deg, #12050a, #3d0b14 50%, #7a1a1c); color: #fff; border-radius: 12px; } /* dark half of the banner, so the error text holds 6.8:1 */
 .gate h1 { font-size: 56px; }
 .gate .err { color: #ffc2b8; }
-.gate img { width: 120px; height: auto; }
+.gate img { width: 136px; height: 136px; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; z-index: 100; max-width: 90vw;
   animation: rise .25s cubic-bezier(.16, 1, .3, 1); }
@@ -310,7 +310,7 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
   .top { gap: 8px; padding: 0 10px; }
   .top .sp { display: none; }
   .brand { flex: none; }
-  .brand img { width: 36px; }
+  .brand img { width: 42px; height: 42px; }
   .wm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* still names the link */
   .tabs { flex: 1; min-width: 0; overflow-x: auto; }
   .tabs a { padding: 10px 8px; }
