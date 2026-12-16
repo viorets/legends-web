@@ -89,6 +89,18 @@ export const moveSlot = (war, from, to) => runTransaction(db, async (tx) => {
   });
 });
 
+export const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Change a board's absent list and keep the same list, with names, as that war date's record for the monthly report. */
+export const setAbsent = (war, change) => runTransaction(db, async (tx) => {
+  const ref = doc(db, 'boards', war); const cur = (await tx.get(ref)).data()?.absent || [];
+  const next = [...new Set(change(cur))];
+  const date = isoDate(nextWar(war));
+  tx.update(ref, { absent: next });
+  tx.set(doc(db, 'absences', `${war}_${date}`), {
+    war, date, nos: next, names: Object.fromEntries(next.map((no) => [no, S.members[no]?.ign || ''])), ...stamp(),
+  });
+});
+
 /** Next WoE (Thursday) or WoC (Sunday) date, today included. */
 export function nextWar(war) {
   const d = new Date(); const want = war === 'woe' ? 4 : 0;

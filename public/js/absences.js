@@ -1,0 +1,70 @@
+import { db, collection, query, where, getDocs } from './firebase.js';
+import { S, esc, toast, isoDate } from './data.js';
+import { absenceReport } from './logic.js';
+import { fontCSS, download } from './export.js';
+
+// Monthly absence report, styled after page 1 of the guild's Canva "LEGENDS TOP 600" poster.
+const MONTSERRAT = 'Montserrat:ital,wght@0,300;0,700;0,800;1,900';
+const WAR = { woe: ['WOE', 'Thursday'], woc: ['WOC', 'Sunday'] };
+const BG = { black: 'Black', ember: 'Ember gradient' };
+const BG_KEY = 'legends.reportBg';
+const monthName = (m) => new Date(`${m}-01T12:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const day = (iso) => String(+iso.slice(8));
+const today = () => isoDate(new Date());
+let month = today().slice(0, 7);
+let records = null;
+
+if (!document.getElementById('montserrat')) {
+  document.head.append(Object.assign(document.createElement('link'), { id: 'montserrat', rel: 'stylesheet',
+    href: `https://fonts.googleapis.com/css2?family=${MONTSERRAT.replace(/ /g, '+')}&display=swap` }));
+}
+
+async function load(m) {
+  const q = query(collection(db, 'absences'), where('date', '>=', `${m}-01`), where('date', '<=', `${m}-31`));
+  records = (await getDocs(q)).docs.map((d) => d.data());
+}
+
+function column(war) {
+  const r = absenceReport(records, S.members, war, month);
+  const missing = r.days.filter((d) => !r.recorded.includes(d) && d <= today());
+  return `<section class="ar-col"><h2>${WAR[war][0]}</h2>
+    <p class="ar-days">${WAR[war][1]} ${r.days.map(day).join(', ')}${missing.length ? ` · no list kept for ${missing.map(day).join(', ')}` : ''}</p>
+    <ol>${r.rows.map((x) => `<li class="${x.dates.length > 1 ? 'many' : ''}"><span class="n">#${esc(x.no)}</span><span class="nm">${esc(x.name)}</span>
+      <span class="d">${x.dates.map(day).join(' · ')}</span><b>${x.dates.length}</b></li>`).join('')
+      || `<li class="none">${r.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</li>`}</ol></section>`;
+}
+
+export async function renderAbsences(view) {
+  const bg = localStorage.getItem(BG_KEY) || 'black';
+  // Reloaded on every visit so absences marked since then show up.
+  if (!view.querySelector('#ar')) view.innerHTML = '<p class="loading">Loading absences…</p>';
+  try { await load(month); } catch (e) { view.innerHTML = `<p class="err" role="alert">Could not load absences: ${esc(e.message)}</p>`; return; }
+  if (location.hash !== '#/absences') return; // the officer moved on while it loaded
+  view.innerHTML = `<section class="absences">
+    <div class="bar"><h1>Absences</h1><span class="sp"></span>
+      <label>Month <input type="month" id="ar-m" value="${month}" max="${today().slice(0, 7)}"></label>
+      <label>Background <select id="ar-bg">${Object.entries(BG).map(([k, v]) => `<option value="${k}" ${k === bg ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <button class="btn gold" id="ar-png">Download PNG</button></div>
+    <p class="hint">From the absent list of each WoE and WoC board. Red: absent more than once this month. Emailed to the guild admin on the last day of each month.</p>
+    <div class="ar-wrap"><div class="ar ${bg}" id="ar">
+      <header><img src="logo.png" alt="" width="200" height="200"><div><p class="ar-k">ABSENCE REPORT</p>
+        <p class="ar-t">LEGENDS ${esc(monthName(month).toUpperCase())}</p><p class="ar-s">WOE · WOC</p></div></header>
+      <div class="ar-cols">${column('woe')}${column('woc')}</div>
+      <footer><span>Absent more than once is marked in red.</span><span>LEGENDS guild · made ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></footer>
+    </div></div></section>`;
+  view.querySelector('#ar-m').onchange = (e) => { if (e.target.value) { month = e.target.value; renderAbsences(view); } };
+  view.querySelector('#ar-bg').onchange = (e) => { localStorage.setItem(BG_KEY, e.target.value); view.querySelector('#ar').className = `ar ${e.target.value}`; };
+  view.querySelector('#ar-png').onclick = async (e) => {
+    const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Drawing…';
+    try {
+      const node = view.querySelector('#ar');
+      await Promise.all([...node.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+      let fontEmbedCSS = '';
+      try { fontEmbedCSS = await fontCSS([...new Set(node.textContent)].join(''), [MONTSERRAT]); } catch { /* system fonts */ }
+      const blob = await window.htmlToImage.toBlob(node, { pixelRatio: 2, fontEmbedCSS });
+      if (!blob) throw new Error('The image could not be drawn.');
+      download(blob, `Absences_${month}.png`);
+    } catch (x) { toast(`Could not draw the image: ${x.message}`, 'error'); }
+    btn.disabled = false; btn.textContent = 'Download PNG';
+  };
+}

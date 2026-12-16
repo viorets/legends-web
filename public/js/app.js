@@ -3,6 +3,7 @@ import { S, esc, DEFAULT_CLASSES } from './data.js';
 import { renderBoard } from './board.js';
 import { renderMembers } from './members.js';
 import { renderAdmin } from './admin.js';
+import { renderAbsences } from './absences.js';
 
 const view = document.getElementById('view');
 const BOOTSTRAP_ADMIN = 'minimint4321@gmail.com'; // mirrors firestore.rules
@@ -11,11 +12,12 @@ let unsubs = [];
 function route() {
   const r = location.hash.replace('#/', '') || 'woe';
   document.querySelectorAll('.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.hash === `#/${r}`));
-  document.title = `${{ woe: 'WoE', woc: 'WoC', members: 'Members', admin: 'Admin' }[r] || 'WoE'} · LEGENDS`;
+  document.title = `${{ woe: 'WoE', woc: 'WoC', members: 'Members', absences: 'Absences', admin: 'Admin' }[r] || 'WoE'} · LEGENDS`;
   if (!S.me) return;
   if (r !== 'woe' && r !== 'woc') document.getElementById('topaction').innerHTML = '';
   if (r === 'woe' || r === 'woc') S.boards[r] ? renderBoard(view, r) : (view.innerHTML = '<p class="loading">Loading board…</p>');
   else if (r === 'members') S.membersReady ? renderMembers(view) : (view.innerHTML = '<p class="loading">Loading members…</p>');
+  else if (r === 'absences') renderAbsences(view);
   else if (r === 'admin' && S.me.role === 'admin') renderAdmin(view);
   else location.hash = '#/woe';
 }

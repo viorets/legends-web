@@ -1,0 +1,167 @@
+// LEGENDS monthly absence email (Google Apps Script, runs as the Firebase project owner).
+// Setup once in the script editor: run install(), approve access. Test any time with sendThisMonthNow().
+// It reads Firestore with the owner's own sign-in, so no service-account key is needed.
+const PROJECT = 'legends-guild-party';
+const REPORT_TO = 'minimint4321@gmail.com';
+const TZ = 'Asia/Bangkok';
+const API = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+
+/** Daily 22:00 Bangkok check mails the month's report on its last day; LEAVE BOT is read every 15 minutes. */
+function install() {
+  ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('dailyCheck').timeBased().everyDays(1).atHour(22).inTimezone(TZ).create();
+  ScriptApp.newTrigger('importLeave').timeBased().everyMinutes(15).create();
+}
+
+function dailyCheck() {
+  const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+  if (Utilities.formatDate(tomorrow, TZ, 'd') === '1') sendReport(Utilities.formatDate(new Date(), TZ, 'yyyy-MM'));
+}
+
+function sendThisMonthNow() { sendReport(Utilities.formatDate(new Date(), TZ, 'yyyy-MM')); }
+
+function call(path, body) {
+  const res = UrlFetchApp.fetch(`${API}${path}`, {
+    method: body ? 'post' : 'get', contentType: 'application/json', payload: body ? JSON.stringify(body) : undefined, muteHttpExceptions: true,
+    headers: { Authorization: `Bearer ${ScriptApp.getOAuthToken()}`, 'x-goog-user-project': PROJECT },
+  });
+  if (res.getResponseCode() !== 200) throw new Error(`Firestore ${res.getResponseCode()}: ${res.getContentText().slice(0, 300)}`);
+  return JSON.parse(res.getContentText());
+}
+
+function fetchRecords(month) {
+  const range = (op, v) => ({ fieldFilter: { field: { fieldPath: 'date' }, op, value: { stringValue: v } } });
+  const rows = call(':runQuery', { structuredQuery: { from: [{ collectionId: 'absences' }],
+    where: { compositeFilter: { op: 'AND', filters: [range('GREATER_THAN_OR_EQUAL', `${month}-01`), range('LESS_THAN_OR_EQUAL', `${month}-31`)] } } } });
+  return rows.filter((r) => r.document).map(({ document: { fields: f } }) => ({
+    war: f.war.stringValue, date: f.date.stringValue,
+    nos: (f.nos.arrayValue.values || []).map((v) => v.stringValue),
+    names: Object.fromEntries(Object.entries((f.names && f.names.mapValue && f.names.mapValue.fields) || {}).map(([k, v]) => [k, v.stringValue])),
+  }));
+}
+
+function fetchMembers() {
+  const out = {}; let token = '';
+  do {
+    const page = call(`/members?pageSize=300&mask.fieldPaths=ign${token ? `&pageToken=${token}` : ''}`);
+    (page.documents || []).forEach((d) => { out[d.name.split('/').pop()] = { ign: (d.fields && d.fields.ign && d.fields.ign.stringValue) || '' }; });
+    token = page.nextPageToken || '';
+  } while (token);
+  return out;
+}
+
+// LEAVE BOT summaries: title names the war, each line is "1. `005` Name – reason". Member number is the key.
+function parseLeave(title, text) {
+  const war = /\bWOE\b/i.test(title) ? 'woe' : /\bWOC\b/i.test(title) ? 'woc' : '';
+  if (!war || !/Leave Summary/i.test(title)) return null;
+  const nos = []; const names = {};
+  for (const m of text.matchAll(/`\s*(M?\d+)\s*`\s*(.*?)\s+[–-]\s/gi)) {
+    const no = /^M/i.test(m[1]) ? `M${parseInt(m[1].slice(1), 10)}` : String(parseInt(m[1], 10));
+    if (!nos.includes(no)) nos.push(no);
+    names[no] = m[2].trim();
+  }
+  return { war, nos, names };
+}
+
+// Script properties (Project settings > Script properties): DISCORD_BOT_TOKEN, LEAVE_CHANNEL_ID.
+function importLeave() {
+  const props = PropertiesService.getScriptProperties();
+  const token = props.getProperty('DISCORD_BOT_TOKEN'); const channel = props.getProperty('LEAVE_CHANNEL_ID');
+  if (!token || !channel) throw new Error('Set DISCORD_BOT_TOKEN and LEAVE_CHANNEL_ID in Script properties first.');
+  const last = props.getProperty('LEAVE_LAST_ID');
+  const res = UrlFetchApp.fetch(`https://discord.com/api/v10/channels/${channel}/messages?limit=50${last ? `&after=${last}` : ''}`,
+    { headers: { Authorization: `Bot ${token}` }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error(`Discord ${res.getResponseCode()}: ${res.getContentText().slice(0, 300)}`);
+  // Snowflake ids are numbers too big for JS; same length compares as text.
+  const older = (a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
+  const msgs = JSON.parse(res.getContentText()).sort((a, b) => older(a.id, b.id));
+  for (const msg of msgs) {
+    for (const e of (msg.author && msg.author.bot && msg.embeds) || []) {
+      const got = parseLeave(e.title || '', e.description || '');
+      if (got && got.nos.length) writeLeave(got, Utilities.formatDate(new Date(msg.timestamp), TZ, 'yyyy-MM-dd'));
+    }
+    props.setProperty('LEAVE_LAST_ID', msg.id);
+  }
+}
+
+// Adds to what officers marked in the app; running twice adds nothing.
+function writeLeave({ war, nos, names }, date) {
+  const base = API.replace('https://firestore.googleapis.com/v1/', '');
+  const list = { values: nos.map((n) => ({ stringValue: n })) };
+  call(':commit', { writes: [
+    { update: { name: `${base}/absences/${war}_${date}`, fields: {
+        war: { stringValue: war }, date: { stringValue: date }, by: { stringValue: 'LEAVE BOT' },
+        names: { mapValue: { fields: Object.fromEntries(nos.map((n) => [n, { stringValue: names[n] }])) } } } },
+      updateMask: { fieldPaths: ['war', 'date', 'by', ...nos.map((n) => `names.\`${n}\``)] },
+      updateTransforms: [{ fieldPath: 'nos', appendMissingElements: list }, { fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] },
+  ] });
+  // The board only holds the coming war, so only today's summary goes on it.
+  if (date === Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')) {
+    call(':commit', { writes: [{ transform: { document: `${base}/boards/${war}`, fieldTransforms: [{ fieldPath: 'absent', appendMissingElements: list }] },
+      currentDocument: { exists: true } }] });
+  }
+}
+
+// Same rules as warDays / absenceReport in public/js/logic.js; tests/logic.test.mjs checks they agree.
+function warDays(month, war) {
+  const [y, m] = month.split('-').map(Number); const want = war === 'woe' ? 4 : 0; const out = [];
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+    if (new Date(y, m - 1, d).getDay() === want) out.push(`${month}-${String(d).padStart(2, '0')}`);
+  }
+  return out;
+}
+function absenceReport(records, members, war, month) {
+  const recs = records.filter((r) => r.war === war && r.date.startsWith(month));
+  const rows = {};
+  for (const r of recs) {
+    for (const no of r.nos || []) {
+      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || `#${no}`, dates: [] };
+      rows[no].dates.push(r.date);
+    }
+  }
+  const num = (no) => (/^M/i.test(no) ? 1e6 : 0) + parseInt(no.replace(/\D/g, ''), 10);
+  for (const row of Object.values(rows)) row.dates.sort();
+  return {
+    days: warDays(month, war), recorded: recs.map((r) => r.date).sort(),
+    rows: Object.values(rows).sort((a, c) => c.dates.length - a.dates.length || num(a.no) - num(c.no)),
+  };
+}
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const day = (iso) => String(+iso.slice(8));
+
+function column(records, members, war, month) {
+  const r = absenceReport(records, members, war, month);
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const missing = r.days.filter((d) => !r.recorded.includes(d) && d <= today);
+  const rows = r.rows.map((x) => {
+    const red = x.dates.length > 1 ? 'color:#c8102e;' : '';
+    return `<tr><td style="padding:3px 0"><table width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px"><tr>
+      <td style="padding:9px 12px;width:48px;font:700 13px Arial,sans-serif;color:#5c5c5c">#${esc(x.no)}</td>
+      <td style="padding:9px 4px;font:600 15px Arial,sans-serif;color:#111111;${red}">${esc(x.name)}</td>
+      <td style="padding:9px 4px;font:13px Arial,sans-serif;color:#5c5c5c;text-align:right">${x.dates.map(day).join(' · ')}</td>
+      <td style="padding:9px 12px;width:28px;font:700 17px Arial,sans-serif;color:#111111;text-align:right;${red}">${x.dates.length}</td></tr></table></td></tr>`;
+  }).join('') || `<tr><td style="padding:3px 0"><div style="background:#ffffff;border-radius:8px;padding:10px 12px;font:italic 14px Arial,sans-serif;color:#5c5c5c">${
+    r.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</div></td></tr>`;
+  return `<td valign="top" width="50%" style="padding:0 10px">
+    <div style="font:800 26px Arial,sans-serif;color:#ffffff;text-align:right;letter-spacing:1px">${war.toUpperCase()}</div>
+    <div style="font:13px Arial,sans-serif;color:#d9d2dc;text-align:right;margin:4px 0 10px">${war === 'woe' ? 'Thursday' : 'Sunday'} ${r.days.map(day).join(', ')}${
+      missing.length ? ` · no list kept for ${missing.map(day).join(', ')}` : ''}</div>
+    <table width="100%" cellpadding="0" cellspacing="0">${rows}</table></td>`;
+}
+
+function sendReport(month) {
+  const records = fetchRecords(month); const members = fetchMembers();
+  const title = Utilities.formatDate(new Date(`${month}-15T12:00:00`), TZ, 'MMMM yyyy').toUpperCase();
+  const html = `<div style="background:#12050a;padding:28px 24px;max-width:960px">
+    <table cellpadding="0" cellspacing="0"><tr><td><img src="cid:logo" width="120" height="120" alt="LEGENDS"></td>
+      <td style="padding-left:18px"><div style="font:300 30px Arial,sans-serif;color:#ffffff;letter-spacing:3px">ABSENCE REPORT</div>
+        <div style="font:italic 900 34px Arial,sans-serif;color:#ff8a2a;margin:4px 0">LEGENDS ${esc(title)}</div>
+        <div style="font:800 18px Arial,sans-serif;color:#ffffff;letter-spacing:1px">WOE · WOC</div></td></tr></table>
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr>${column(records, members, 'woe', month)}${column(records, members, 'woc', month)}</tr></table>
+    <div style="font:12px Arial,sans-serif;color:#d9d2dc;margin-top:20px">Absent more than once is marked in red. From the absent list of each WoE and WoC board in the LEGENDS app.</div></div>`;
+  MailApp.sendEmail({
+    to: REPORT_TO, subject: `LEGENDS absence report, ${title.charAt(0)}${title.slice(1).toLowerCase()}`, htmlBody: html,
+    inlineImages: { logo: Utilities.newBlob(Utilities.base64Decode(LOGO_PNG_BASE64), 'image/png', 'logo.png') },
+  });
+}

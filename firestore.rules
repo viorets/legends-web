@@ -26,5 +26,11 @@ service cloud.firestore {
     // Latest party image for the guild bot, under an unguessable key from config/bot. Get by key only, never list.
     match /botExports/{id} { allow get: if true; allow write: if isMember(); }
     match /boards/{id} { allow read, write: if isMember() && id in ['woe', 'woc']; }
+    // Absent list per war date, kept for the monthly report. Officers record it; only admins delete history.
+    match /absences/{id} {
+      allow read: if isMember();
+      allow create, update: if isMember() && id.matches('(woe|woc)_[0-9]{4}-[0-9]{2}-[0-9]{2}') && request.resource.data.nos is list;
+      allow delete: if isAdmin();
+    }
   }
 }

@@ -47,6 +47,18 @@ image, the app also saves that PNG to `botExports/{key}_{woe|woc}` (metadata: `p
 Replacing the key deletes the old copies. Reference client: `python tools/fetch_party.py <key> woe out.png`.
 Poll `{key}_woe` (one read) and fetch the parts only when `at` changes: the Spark plan allows 50,000 reads a day.
 
+## Absences
+
+Every change to a board's absent list is also saved to `absences/{war}_{date of the coming war}`. The Absences page shows a
+month per war (red when absent more than once) and downloads it as a PNG. `tools/absence-report` is a Google Apps Script
+(runs as the Firebase owner, pushed with `npx @google/clasp push`) that:
+
+- mails the month's report on its last day at 22:00 Bangkok;
+- every 15 minutes reads new LEAVE BOT summaries from Discord and adds those members to the day's absence record, and to
+  the board when the summary is from today. Needs Script properties `DISCORD_BOT_TOKEN` and `LEAVE_CHANNEL_ID`.
+
+Run `install()` once in the script editor after changing triggers.
+
 ## Deploy
 
 GitHub Actions (`.github/workflows/deploy.yml`): rules tests on every push; `test` branch → preview channel, `main` → live.

@@ -34,8 +34,8 @@ export function buildSheet(war) {
   return host.firstElementChild;
 }
 
-async function fontCSS(text) {
-  const fam = FONTS.map((f) => `family=${encodeURIComponent(f).replace(/%20/g, '+')}`).join('&');
+export async function fontCSS(text, extra = []) {
+  const fam = [...extra, ...FONTS].map((f) => `family=${encodeURIComponent(f).replace(/%20/g, '+')}`).join('&');
   let css = await (await fetch(`https://fonts.googleapis.com/css2?${fam}&text=${encodeURIComponent(text)}&display=block`)).text();
   const urls = [...new Set(css.match(/https:\/\/fonts\.gstatic\.com[^)]+/g) || [])];
   await Promise.all(urls.map(async (u) => {
@@ -80,7 +80,7 @@ export async function sendToDiscord(blob, name, content) {
   throw new Error(`Discord did not take the post after 4 tries (${last}).`);
 }
 
-function download(blob, name) {
+export function download(blob, name) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }

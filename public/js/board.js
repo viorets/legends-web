@@ -1,7 +1,7 @@
-import { db, doc, updateDoc, runTransaction, arrayUnion, arrayRemove } from './firebase.js';
+import { db, doc, updateDoc, runTransaction } from './firebase.js';
 import {
   S, CLOSE, esc, icon, nameKey, skillImg, memberKeys, isMerc, sortNo, parties, placements, prefFor, defaultJob, stillNeeded, nextWar,
-  setSlot, clearSlot, moveSlot, toast,
+  setSlot, clearSlot, moveSlot, setAbsent, toast,
 } from './data.js';
 import { openExport, downloadPng } from './export.js';
 import { partyMap, changes, noSupport, SUPPORT, CLASS_CODES } from './logic.js';
@@ -11,9 +11,10 @@ const WAR = { woe: 'WoE', woc: 'WoC' };
 const SIX = [1, 2, 3, 4, 5, 6];
 const fmtDate = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const fail = (e) => toast(`Not saved: ${e.message}`, 'error');
-// The unassigned panel stays as the officer left it; first visit opens it only where five parties still fit beside it.
-const RAIL = 'legends.rail';
-document.body.classList.toggle('rail-open', (localStorage.getItem(RAIL) ?? String(innerWidth >= 1500)) === 'true');
+// The side panel opens by default wherever it sits beside the board (1180px and up; below that it is a drawer over it),
+// then stays as the officer left it. New key, so earlier "closed" choices start open again.
+const RAIL = 'legends.panel';
+document.body.classList.toggle('rail-open', (localStorage.getItem(RAIL) ?? String(innerWidth >= 1180)) === 'true');
 
 export function renderBoard(view, war) {
   const b = S.boards[war]; const placed = placements(b); const absent = new Set(b.absent || []);
@@ -125,8 +126,8 @@ export function renderBoard(view, war) {
       clearSlot(war, k).then(() => toast(`Cleared Party ${p} slot ${i}.`, '', { label: 'Undo', run: () => setSlot(war, k, s.no, s.job).catch(fail) })).catch(fail);
     }
   };
-  q('[data-absent]').forEach((el) => { el.onclick = () => updateDoc(doc(db, 'boards', war), { absent: arrayUnion(el.dataset.absent) }).catch(fail); });
-  q('[data-back]').forEach((el) => { el.onclick = () => updateDoc(doc(db, 'boards', war), { absent: arrayRemove(el.dataset.back) }).catch(fail); });
+  q('[data-absent]').forEach((el) => { el.onclick = () => setAbsent(war, (a) => [...a, el.dataset.absent]).catch(fail); });
+  q('[data-back]').forEach((el) => { el.onclick = () => setAbsent(war, (a) => a.filter((no) => no !== el.dataset.back)).catch(fail); });
   q('[data-mark]').forEach((el) => { el.onclick = () => updateDoc(doc(db, 'boards', war), { [`noMark.${el.dataset.mark}`]: el.getAttribute('aria-pressed') === 'true' }).catch(fail); });
   q('[data-label]').forEach((el) => { el.onclick = () => editLabel(war, el.dataset.label); });
   q('[data-zname]').forEach((el) => { el.onclick = () => renameZone(war, +el.dataset.zname); });
@@ -135,7 +136,7 @@ export function renderBoard(view, war) {
   q('[data-delz]').forEach((el) => { el.onclick = () => relayout(war, (zs) => zs.filter((_, i) => i !== +el.dataset.delz)); });
   view.querySelector('#addzone').onclick = () => addZone(war);
   view.querySelector('#paste').onclick = () => pasteAbsent(war);
-  view.querySelector('#clearabs')?.addEventListener('click', () => confirm('Clear the whole absent list?') && updateDoc(doc(db, 'boards', war), { absent: [] }).catch(fail));
+  view.querySelector('#clearabs')?.addEventListener('click', () => confirm(`Clear the whole absent list? The record for ${fmtDate(nextWar(war))} is cleared too.`) && setAbsent(war, () => []).catch(fail));
   document.getElementById('post').onclick = () => openExport(war);
   document.getElementById('dlpng').onclick = (e) => downloadPng(war, e.currentTarget);
   wireDrag(view, war);
@@ -251,7 +252,7 @@ function pasteAbsent(war) {
     const names = dlg.querySelector('textarea').value.split(/[\n,]+/).map((s) => s.replace(/^[\s\-•*\d.)]+/, '').trim()).filter(Boolean);
     const found = []; const miss = [];
     for (const nm of names) { const k = nameKey(nm); const no = k && byKey[k]; no ? found.push(no) : miss.push(nm); }
-    if (found.length) await updateDoc(doc(db, 'boards', war), { absent: arrayUnion(...found) }).catch(fail);
+    if (found.length) await setAbsent(war, (a) => [...a, ...found]).catch(fail);
     dlg.querySelector('.res').textContent = `Added ${found.length}.${miss.length ? ` Not matched: ${miss.join(', ')}` : ''}`;
     if (!miss.length) setTimeout(() => dlg.close(), 900);
   };

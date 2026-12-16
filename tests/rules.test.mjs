@@ -60,6 +60,16 @@ test('bot exports: anyone with the key can get, nobody can list, only members wr
   await assertFails(setDoc(doc(anon, 'botExports/k123_woe'), { parts: 9 }));
 });
 
+test('absence history: officers record per war date, only admins delete, strangers see nothing', async () => {
+  const db = as('editor@gmail.com');
+  await assertSucceeds(setDoc(doc(db, 'absences/woe_2026-12-17'), { war: 'woe', date: '2026-12-17', nos: ['1'] }));
+  await assertFails(setDoc(doc(db, 'absences/raid_2026-12-17'), { nos: [] }));
+  await assertFails(setDoc(doc(db, 'absences/woc_2026-12-20'), { nos: 'x' }));
+  await assertFails(deleteDoc(doc(db, 'absences/woe_2026-12-17')));
+  await assertFails(getDoc(doc(as('stranger@gmail.com'), 'absences/woe_2026-12-17')));
+  await assertSucceeds(deleteDoc(doc(as('admin2@gmail.com'), 'absences/woe_2026-12-17')));
+});
+
 test('editors read only their own access entry', async () => {
   const db = as('editor@gmail.com');
   await assertSucceeds(getDoc(doc(db, 'users/editor@gmail.com')));

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nameKey, partyMap, snapshot, changes, issues, freeNos, noSupport } from '../public/js/logic.js';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { nameKey, partyMap, snapshot, changes, issues, freeNos, noSupport, absenceReport, warDays } from '../public/js/logic.js';
 
 test('freeNos keeps Thai 1-100, English 101+, mercenaries M', () => {
   const m = { 1: {}, 3: {}, 100: {}, 101: {}, 105: {}, M2: {} };
@@ -36,6 +38,42 @@ test('issues lists what would be wrong in the posted image', () => {
     'Party 2: no Liu Mao Xing or Saint.',
   ]);
   assert.deepEqual(issues(b, members, 'woe').filter((x) => x.includes('mercenary')), []);
+});
+
+test('absenceReport counts each member per war and month, most absent first', () => {
+  const recs = [
+    { war: 'woe', date: '2026-12-03', nos: ['5', '101'], names: { 5: 'Old5', 101: 'Eng' } },
+    { war: 'woe', date: '2026-12-10', nos: ['5'] },
+    { war: 'woe', date: '2026-11-26', nos: ['7'] }, // other month
+    { war: 'woc', date: '2026-12-06', nos: ['5'] }, // other war
+    { war: 'woe', date: '2026-12-17', nos: ['M2', '9'] },
+  ];
+  const r = absenceReport(recs, { 5: { ign: 'Five' } }, 'woe', '2026-12');
+  assert.deepEqual(r.days, ['2026-12-03', '2026-12-10', '2026-12-17', '2026-12-24', '2026-12-31']);
+  assert.deepEqual(r.recorded, ['2026-12-03', '2026-12-10', '2026-12-17']);
+  assert.deepEqual(r.rows.map((x) => [x.no, x.name, x.dates.length]), [['5', 'Five', 2], ['9', '#9', 1], ['101', 'Eng', 1], ['M2', '#M2', 1]]);
+  assert.deepEqual(warDays('2026-12', 'woc'), ['2026-12-06', '2026-12-13', '2026-12-20', '2026-12-27']);
+});
+
+test('the monthly email script counts absences the same way as the app', () => {
+  const code = readFileSync(new URL('../tools/absence-report/Code.js', import.meta.url), 'utf8');
+  const gs = vm.runInNewContext(`${code}; ({ absenceReport, warDays })`);
+  const recs = [{ war: 'woc', date: '2026-11-01', nos: ['3', 'M1'], names: { 3: 'Three' } }, { war: 'woc', date: '2026-11-08', nos: ['3'] },
+    { war: 'woe', date: '2026-11-05', nos: ['3'] }];
+  for (const war of ['woe', 'woc']) {
+    assert.deepEqual(JSON.parse(JSON.stringify(gs.absenceReport(recs, { M1: { ign: 'Merc' } }, war, '2026-11'))), absenceReport(recs, { M1: { ign: 'Merc' } }, war, '2026-11'));
+  }
+});
+
+test('LEAVE BOT summaries are read by member number', () => {
+  const code = readFileSync(new URL('../tools/absence-report/Code.js', import.meta.url), 'utf8');
+  const { parseLeave } = vm.runInNewContext(`${code}; ({ parseLeave })`);
+  const woe = parseLeave('📋 สรุปการลา WOE / WOE Leave Summary', '**WOE** – วันพฤหัสที่ 10 ธ.ค. / Thu 10 Dec\nลาทั้งหมด / Total on leave: **7 คน** / people\n\n'
+    + '1. `013` PENTOR – **ป่วย**\n2. `032` ꜰ0rfuηѳѳ – ꜰ0rfuηѳѳ ลาwoe10/12/2026\n3. `119` RealPITCHA★ (Riane) – working late\n4. `125` edwpro – i have work in office from 6pm to 2am');
+  assert.deepEqual(JSON.parse(JSON.stringify(woe)), { war: 'woe', nos: ['13', '32', '119', '125'],
+    names: { 13: 'PENTOR', 32: 'ꜰ0rfuηѳѳ', 119: 'RealPITCHA★ (Riane)', 125: 'edwpro' } });
+  assert.equal(parseLeave('📋 สรุปการลา WOC / WOC Leave Summary', '1. `002` Zephiroz – ..').nos[0], '2');
+  assert.equal(parseLeave('Some other post', '1. `002` Zephiroz – ..'), null);
 });
 
 test('noSupport flags filled parties without Liu Mao Xing or Saint, in number order', () => {

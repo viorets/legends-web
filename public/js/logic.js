@@ -41,6 +41,29 @@ export function noSupport(b) {
   return Object.keys(has).filter((p) => !has[p]).sort((a, c) => a - c);
 }
 
+// War days of a month ('YYYY-MM'): Thursdays for WoE, Sundays for WoC.
+export function warDays(month, war) {
+  const [y, m] = month.split('-').map(Number); const want = war === 'woe' ? 4 : 0; const out = [];
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+    if (new Date(y, m - 1, d).getDay() === want) out.push(`${month}-${String(d).padStart(2, '0')}`);
+  }
+  return out;
+}
+
+// Monthly absences for one war from absences/{war}_{date} records: one row per member, most absences first.
+// Same rules as tools/absence-report/Code.gs, which emails it; change both together.
+export function absenceReport(records, members, war, month) {
+  const recs = records.filter((r) => r.war === war && r.date.startsWith(month));
+  const rows = {};
+  for (const r of recs) for (const no of r.nos || []) (rows[no] ||= { no, name: members[no]?.ign || r.names?.[no] || `#${no}`, dates: [] }).dates.push(r.date);
+  const num = (no) => (/^M/i.test(no) ? 1e6 : 0) + parseInt(no.replace(/\D/g, ''), 10);
+  for (const row of Object.values(rows)) row.dates.sort();
+  return {
+    days: warDays(month, war), recorded: recs.map((r) => r.date).sort(),
+    rows: Object.values(rows).sort((a, c) => c.dates.length - a.dates.length || num(a.no) - num(c.no)),
+  };
+}
+
 const byKey = ([a], [c]) => { const [p, i] = a.split('_').map(Number); const [q, j] = c.split('_').map(Number); return p - q || i - j; };
 
 // What a Discord post showed, stored with lastPost so removals and label or mark edits count as changes too.
