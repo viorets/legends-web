@@ -11,7 +11,7 @@ export const DEFAULT_CLASSES = ['Jörmungandr', 'Rathgricy', 'Ellinia', 'Liu Mao
   'Soul binder', 'Monokuma', 'Junko Enosima'];
 export const CLOSE = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
 // Live state, filled by app.js snapshots. classes: [{name, icon?}] where icon is a data URL for admin-added classes.
-export const S = { user: null, me: null, members: {}, boards: { woe: null, woc: null }, users: [], discord: null,
+export const S = { user: null, me: null, members: {}, boards: { woe: null, woc: null }, users: [], discord: null, look: { bar: 'ember', wm: 'gold' },
   classes: DEFAULT_CLASSES.map((name) => ({ name })) };
 
 

@@ -17,7 +17,7 @@ OWN-WORLD: Light grey #ededed paper, top bar in the guild banner's plum-to-ember
 
 STORY: The officer opens WoC, sees last war's parties, opens Unassigned, drags or picks members into open slots (the picker shows classes with gold stars and inheritance skills), checks the Alt / Not listed / Twice / Absent tags, opens Review for Discord, fixes what it lists, sends, and the change count clears.
 
-FIRST VIEWPORT: 56px banner-gradient bar (logo, WoE/WoC/Members/Admin, Download PNG, gold Review for Discord, account). Board bar: "WoC · Sun 20 Dec", placed / unassigned / absent / changes, Paste absences, Unassigned (n). Zones with a 2px ink rule and Edit zone menu; party cards in the zone's own parties-per-row (WoC A: 3 + 3).
+FIRST VIEWPORT: 64px banner-gradient bar (Admin can switch it to black) (logo, WoE/WoC/Members/Admin, Download PNG, gold Review for Discord, account). Board bar: "WoC · Sun 20 Dec", placed / unassigned / absent / changes, Paste absences, Unassigned (n). Zones with a 2px ink rule and Edit zone menu; party cards in the zone's own parties-per-row (WoC A: 3 + 3).
 
 FORM: The Roster Card.
 

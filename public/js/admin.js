@@ -18,6 +18,11 @@ export function renderAdmin(view) {
         <label>Username <input name="username" required></label>
         <label>Role <select name="role"><option>editor</option><option>admin</option></select></label><button class="btn primary">Add</button></form></div>
 
+    <div class="panel"><h2>Look</h2><p class="hint">Top bar and LEGENDS wordmark for everyone. Party images are not affected.</p>
+      <div class="looks">${[['bar', 'Top bar', [['ember', 'Ember gradient'], ['black', 'Black']]], ['wm', 'LEGENDS text', [['gold', 'Gold gradient'], ['white', 'Pure white']]]]
+        .map(([k, legend, opts]) => `<fieldset><legend>${legend}</legend>${opts.map(([v, label]) => `<label class="look">
+          <input type="radio" name="${k}" value="${v}" ${S.look[k] === v ? 'checked' : ''}><span class="lk lk-${k}-${v}" aria-hidden="true"><b>LEGENDS</b></span>${label}</label>`).join('')}</fieldset>`).join('')}</div></div>
+
     <div class="panel"><h2>Classes</h2><p class="hint">Members choose from this list. A class can be removed once no member plays it.</p>
       <ul class="clist">${S.classes.map((c) => {
         const n = Object.values(S.members).filter((m) => m.jobs?.includes(c.name)).length;
@@ -53,7 +58,10 @@ export function renderAdmin(view) {
     setDoc(doc(db, 'users', f.email.value.trim().toLowerCase()), { username: f.username.value.trim(), role: f.role.value, addedAt: Date.now() })
       .then(() => toast('Added.')).catch(fail);
   };
-  const saveClasses = (list) => setDoc(doc(db, 'config', 'classes'), { list });
+  view.querySelectorAll('.looks input').forEach((r) => {
+    r.onchange = () => setDoc(doc(db, 'config', 'look'), { [r.name]: r.value }, { merge: true }).then(() => toast('Look saved for everyone.')).catch(fail);
+  });
+  const saveClasses =(list) => setDoc(doc(db, 'config', 'classes'), { list });
   view.querySelectorAll('[data-crm]').forEach((b) => {
     b.onclick = () => confirm(`Remove the class ${b.dataset.crm}?`) && saveClasses(S.classes.filter((c) => c.name !== b.dataset.crm)).catch(fail);
   });

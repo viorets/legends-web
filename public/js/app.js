@@ -34,7 +34,7 @@ document.addEventListener('focusout', flush, true);
 
 function signedOut(msg = '') {
   view.innerHTML = `<section class="gate">
-    <img src="logo.png" alt="" width="136" height="136"><h1>LEGENDS</h1>
+    <img src="logo.png" alt="" width="176" height="176"><h1>LEGENDS</h1>
     <p>Party planning for WoE and WoC. Sign in with the Google account an admin added.</p>
     ${msg ? `<p class="err" role="alert">${msg}</p>` : ''}
     <button class="btn gold" id="signin">Sign in with Google</button></section>`;
@@ -75,11 +75,20 @@ onAuthStateChanged(auth, async (user) => {
   }, () => {}));
   unsubs.push(onSnapshot(doc(db, 'config', 'bot'), (d) => { S.bot = d.data() || null; if (location.hash === '#/admin') rerender(); }, () => {}));
   unsubs.push(onSnapshot(doc(db, 'config', 'discord'), (d) => { S.discord = d.data() || null; }, () => {}));
+  unsubs.push(onSnapshot(doc(db, 'config', 'look'), (d) => {
+    S.look = { bar: 'ember', wm: 'gold', ...d.data() }; applyLook(S.look); if (location.hash === '#/admin') rerender();
+  }, () => {}));
   if (me.role === 'admin') {
     unsubs.push(onSnapshot(collection(db, 'users'), (q) => { S.users = q.docs.map((d) => ({ email: d.id, ...d.data() })); rerender('users'); }, fail));
   }
   route();
 });
+
+// Admin's choice of bar and wordmark; kept in localStorage so the sign-in page and next load start with it (index.html reads it).
+function applyLook(l) {
+  document.documentElement.dataset.bar = l.bar; document.documentElement.dataset.wm = l.wm;
+  localStorage.setItem('legends.look', JSON.stringify({ bar: l.bar, wm: l.wm }));
+}
 
 // Phones fold the board actions and account into one menu so the header stays one row.
 const top = document.querySelector('.top'); const menu = document.getElementById('menu');

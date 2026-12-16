@@ -72,7 +72,7 @@ components:
   top-bar:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.card}"
-    height: "56px"
+    height: "64px"
     padding: "0 24px"
   tab-active:
     backgroundColor: "{colors.orange}"
@@ -211,7 +211,7 @@ The board bar holds the title, the counts ("95 placed · 5 unassigned · 0 absen
 
 Each zone: swatch, name, "Party 1 to 6", and an Edit zone menu (Rename zone, Add party, Remove last party, Remove zone when empty) over a 2px ink rule. Parties use `repeat(auto-fill, minmax(max(228px, share of the zone's perRow), 1fr))` with 16px gaps: never more columns than the zone's export perRow, and fewer before any card would drop under 228px (the width the longest real name plus an Alt tag needs). Cards use subgrid so the six rows stay level across a row when one assignment wraps.
 
-Phones (720px and narrower) get one card per row; from 960px down the top bar stays one 56px row with Download PNG, Review for Discord and the account folded into a Menu button.
+Phones (720px and narrower) get one card per row; from 960px down the top bar stays one 64px row with Download PNG, Review for Discord and the account folded into a Menu button.
 
 Dialogs use 18px side padding with a sticky header and a bottom action row. Members and Admin use 24px page padding; admin panels cap at 980px.
 
@@ -249,7 +249,7 @@ Square, 1px border, 600 14px Noto, 9px 14px padding; small 5px 9px at 13px.
 Header with count in Burnt Orange Ink and a close button. Rows are a 44px number / name / type / action grid; rows drag onto slots. Clear absent list sits at the bottom; Paste absences lives in the board bar.
 
 ### Navigation
-56px sticky bar in the banner gradient (#12050a, #3d0b14, #7a1a1c, #a8340f, #b8420f left to right; the right end stops darker than the banner so white text keeps 5.5:1). Wordmark with the 46px logo (42px and logo only at 960px and below). The logo and tab icons are transparent PNGs with a soft plum shadow baked in and no black anywhere; only the iOS home-screen icon sits on white, since iOS fills transparency with black. Tabs 600 14px white; the current tab is a dark plate with a 3px gold (#ffb547) underline. Right side: Download PNG (white-outlined ghost), Review for Discord (gold with a 1px ink ring, since gold alone is 2.3:1 on the orange end), user name and Sign out in white. At 960px and below these fold into Menu. The sign-in gate is a 12px-radius panel in the dark half of the same gradient.
+64px sticky bar in the banner gradient (#12050a, #3d0b14, #7a1a1c, #a8340f, #b8420f left to right; the right end stops darker than the banner so white text keeps 5.5:1). Wordmark (30px) with the 60px logo (54px and logo only at 960px and below). Admin → Look switches the bar between Ember gradient and Black (#111) and the wordmark between Gold gradient and Pure white, for everyone (config/look, cached in localStorage so the first paint and the sign-in page match). The logo and tab icons are transparent PNGs with a soft plum shadow baked in and no black anywhere; only the iOS home-screen icon sits on white, since iOS fills transparency with black. Tabs 600 14px white; the current tab is a dark plate with a 3px gold (#ffb547) underline. Right side: Download PNG (white-outlined ghost), Review for Discord (gold with a 1px ink ring, since gold alone is 2.3:1 on the orange end), user name and Sign out in white. At 960px and below these fold into Menu. The sign-in gate is a 12px-radius panel in the dark half of the same gradient.
 
 ### Dialogs and class picker
 1px ink border, square, dialog lift, max 88vh, sticky header with a 700 20px title and an SVG close cross. The picker shows the current member strip, a labelled search, then rows: number, name, status, and 34px class tiles with Gold Ink stars on preferred classes; placed members are disabled. On phones the tiles wrap under the name line and long names wrap instead of clipping.
