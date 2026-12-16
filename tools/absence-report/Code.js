@@ -150,13 +150,14 @@ function sendReport(month) {
   const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   const title = Utilities.formatDate(new Date(`${month}-15T12:00:00`), TZ, 'MMMM yyyy').toUpperCase();
   const cell = 'padding:9px 6px;font:13px Arial,sans-serif;color:#5c5c5c';
-  const wars = (x, w) => `<td style="${cell};width:150px">${x[w].length ? `<b style="color:#111111">${w.toUpperCase()}</b> ${x[w].map(day).join(' · ')}` : ''}</td>`;
+  // One field per war with its own count; red when that war alone is over 1.
+  const wars = (x, w) => `<td style="${cell};width:170px;border-left:1px solid #e0dcde;padding-left:12px"><b style="color:#111111">${w.toUpperCase()}</b> ${x[w].map(day).join(' · ') || '–'}</td>
+      <td style="padding:9px 12px 9px 4px;width:24px;font:700 17px Arial,sans-serif;text-align:right;color:${x[w].length > 1 ? '#c8102e' : '#111111'}">${x[w].length}</td>`;
   const rows = r.rows.map((x) => {
-    const red = x.total > 1 ? 'color:#c8102e;' : '';
+    const red = x.woe.length > 1 || x.woc.length > 1 ? 'color:#c8102e;' : '';
     return `<tr><td style="padding:3px 0"><table width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px"><tr>
       <td style="padding:9px 12px;width:48px;font:700 13px Arial,sans-serif;color:#5c5c5c">#${esc(x.no)}</td>
-      <td style="padding:9px 4px;font:600 15px Arial,sans-serif;color:#111111;${red}">${esc(x.name)}</td>${wars(x, 'woe')}${wars(x, 'woc')}
-      <td style="padding:9px 12px;width:28px;font:700 17px Arial,sans-serif;color:#111111;text-align:right;${red}">${x.total}</td></tr></table></td></tr>`;
+      <td style="padding:9px 4px;font:600 15px Arial,sans-serif;color:#111111;${red}">${esc(x.name)}</td>${wars(x, 'woe')}${wars(x, 'woc')}</tr></table></td></tr>`;
   }).join('') || `<tr><td style="padding:3px 0"><div style="background:#ffffff;border-radius:8px;padding:10px 12px;font:italic 14px Arial,sans-serif;color:#5c5c5c">${
     r.woe.recorded.length || r.woc.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</div></td></tr>`;
   const html = `<div style="background:#12050a;padding:28px 24px;max-width:960px">
@@ -165,7 +166,7 @@ function sendReport(month) {
         <div style="font:300 26px Arial,sans-serif;color:#ffffff;letter-spacing:3px;margin-top:6px">${esc(title)}</div></td></tr></table>
     <div style="font:13px Arial,sans-serif;color:#d9d2dc;margin:22px 0 10px">${schedule(r, 'woe', today)} &nbsp;·&nbsp; ${schedule(r, 'woc', today)}</div>
     <table width="100%" cellpadding="0" cellspacing="0">${rows}</table>
-    <div style="font:12px Arial,sans-serif;color:#d9d2dc;margin-top:20px">Absent more than once this month (WoE and WoC together) is marked in red. From the absent list of each WoE and WoC board in the LEGENDS app.</div></div>`;
+    <div style="font:12px Arial,sans-serif;color:#d9d2dc;margin-top:20px">Red: absent more than once in WoE, or more than once in WoC, this month. From the absent list of each WoE and WoC board in the LEGENDS app.</div></div>`;
   MailApp.sendEmail({
     to: REPORT_TO, subject: `LEGENDS absence report, ${title.charAt(0)}${title.slice(1).toLowerCase()}`, htmlBody: html,
     inlineImages: { logo: Utilities.newBlob(Utilities.base64Decode(LOGO_PNG_BASE64), 'image/png', 'logo.png') },

@@ -31,10 +31,11 @@ function schedule(r, war) {
 
 function list() {
   const r = absenceReport(records, S.members, month);
-  const wars = (x, w) => `<span class="d">${x[w].length ? `<i>${WAR[w][0]}</i> ${x[w].map(day).join(' · ')}` : ''}</span>`;
+  // One field per war: label, dates, and that war's count; red when that war alone is over 1.
+  const wars = (x, w) => `<span class="d${x[w].length > 1 ? ' many' : ''}"><i>${WAR[w][0]}</i><span>${x[w].map(day).join(' · ') || '–'}</span><b>${x[w].length}</b></span>`;
   return `<p class="ar-days">${schedule(r, 'woe')}${schedule(r, 'woc')}</p>
-    <ol>${r.rows.map((x) => `<li class="${x.total > 1 ? 'many' : ''}"><span class="n">#${esc(x.no)}</span><span class="nm">${esc(x.name)}</span>
-      ${wars(x, 'woe')}${wars(x, 'woc')}<b>${x.total}</b></li>`).join('')
+    <ol>${r.rows.map((x) => `<li class="${x.woe.length > 1 || x.woc.length > 1 ? 'many' : ''}"><span class="n">#${esc(x.no)}</span><span class="nm">${esc(x.name)}</span>
+      ${wars(x, 'woe')}${wars(x, 'woc')}</li>`).join('')
       || `<li class="none">${r.woe.recorded.length || r.woc.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</li>`}</ol>`;
 }
 
@@ -49,12 +50,12 @@ export async function renderAbsences(view) {
       <label>Month <input type="month" id="ar-m" value="${month}" max="${today().slice(0, 7)}"></label>
       <label>Background <select id="ar-bg">${Object.entries(BG).map(([k, v]) => `<option value="${k}" ${k === bg ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <button class="btn gold" id="ar-png">Download PNG</button></div>
-    <p class="hint">From the absent list of each WoE and WoC board. Red: absent more than once this month, WoE and WoC together. Emailed to the guild admin on the last day of each month.</p>
+    <p class="hint">From the absent list of each WoE and WoC board. Red: absent more than once in WoE, or more than once in WoC, this month. Emailed to the guild admin on the last day of each month.</p>
     <div class="ar-wrap"><div class="ar ${bg}" id="ar">
       <header><img src="logo.png" alt="" width="200" height="200"><div><p class="ar-t"><span>LEGENDS</span> ABSENCE REPORT</p>
         <p class="ar-k">${esc(monthName(month).toUpperCase())}</p></div></header>
       ${list()}
-      <footer><span>Absent more than once this month (WoE and WoC together) is marked in red.</span><span>LEGENDS guild · made ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></footer>
+      <footer><span>Red: absent more than once in WoE, or more than once in WoC, this month.</span><span>LEGENDS guild · made ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></footer>
     </div></div></section>`;
   view.querySelector('#ar-m').onchange = (e) => { if (e.target.value) { month = e.target.value; renderAbsences(view); } };
   view.querySelector('#ar-bg').onchange = (e) => { localStorage.setItem(BG_KEY, e.target.value); view.querySelector('#ar').className = `ar ${e.target.value}`; };
