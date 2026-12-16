@@ -7,6 +7,7 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write } # id-token: keyless sign-in to Google
     env:
       PROJECT: ${{ vars.FIREBASE_PROJECT }}
     steps:
@@ -17,13 +18,15 @@ jobs:
         with: { node-version: '22', cache: npm }
       - run: npm ci
       - run: npx firebase emulators:exec --project demo-legends --only firestore "node --test tests/*.test.mjs"
-      # Deploys run only once the repo variable FIREBASE_PROJECT and secret FIREBASE_SERVICE_ACCOUNT are set; until then CI only tests.
-      - name: Firebase credentials
-        if: github.event_name == 'push' && env.PROJECT != ''
-        env: { SA: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
-        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+      # Deploys run only when the repo variable FIREBASE_PROJECT is set. No key: Google trusts this repo only
+      # (Workload Identity Federation), as github-deploy, which can publish hosting and rules but not touch data.
+      - if: github.event_name == 'push' && env.PROJECT != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/415178743236/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-deploy@legends-guild-party.iam.gserviceaccount.com
       # test branch -> 7-day preview channel; main -> live site and rules
       - if: github.event_name == 'push' && env.PROJECT != '' && github.ref == 'refs/heads/test'
-        run: GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx firebase hosting:channel:deploy test --expires 7d --project "$PROJECT"
+        run: npx firebase hosting:channel:deploy test --expires 7d --project "$PROJECT"
       - if: github.event_name == 'push' && env.PROJECT != '' && github.ref == 'refs/heads/main'
-        run: GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx firebase deploy --only hosting,firestore:rules --project "$PROJECT"
+        run: npx firebase deploy --only hosting,firestore:rules --project "$PROJECT"

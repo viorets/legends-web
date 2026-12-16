@@ -62,7 +62,7 @@ Run `install()` once in the script editor after changing triggers.
 ## Deploy
 
 GitHub Actions (`.github/workflows/deploy.yml`): rules tests on every push; `test` branch → preview channel, `main` → live.
-Repository settings need variable `FIREBASE_PROJECT` (`legends-guild-party`) and secret `FIREBASE_SERVICE_ACCOUNT` (service-account JSON).
+Repository variable `FIREBASE_PROJECT` (`legends-guild-party`) turns deploys on. There is no key: GitHub signs in to Google keylessly (Workload Identity Federation, pool `github`, only `viorets/legends-web` accepted) as `github-deploy@legends-guild-party.iam.gserviceaccount.com`, which may publish hosting and rules but cannot read or write data.
 By hand: `npx firebase deploy --only hosting,firestore:rules --project live` (`.firebaserc` alias), or a test link with
 `npx firebase hosting:channel:deploy test --expires 7d --project live`.
 
