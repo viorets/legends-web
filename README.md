@@ -54,7 +54,7 @@ month per war (red when absent more than once) and downloads it as a PNG. `tools
 (runs as the Firebase owner, pushed with `npx @google/clasp push`) that:
 
 - mails the month's report on its last day at 22:00 Bangkok;
-- every 15 minutes reads new LEAVE BOT summaries from Discord and adds those members to the day's absence record, and to
+- Thursday and Sunday around 17:05-17:35 (retry around 18:00) reads new LEAVE BOT summaries from Discord and adds those members to the day's absence record, and to
   the board when the summary is from today. Needs Script properties `DISCORD_BOT_TOKEN` and `LEAVE_CHANNEL_ID`.
 
 Run `install()` once in the script editor after changing triggers.

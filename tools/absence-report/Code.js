@@ -6,11 +6,13 @@ const REPORT_TO = 'minimint4321@gmail.com';
 const TZ = 'Asia/Bangkok';
 const API = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 
-/** Daily 22:00 Bangkok check mails the month's report on its last day; LEAVE BOT is read every 15 minutes. */
+/** Daily 22:00 Bangkok check mails the month's report on its last day; LEAVE BOT (posts 17:00) is read Thu and Sun. */
 function install() {
   ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('dailyCheck').timeBased().everyDays(1).atHour(22).inTimezone(TZ).create();
-  ScriptApp.newTrigger('importLeave').timeBased().everyMinutes(15).create();
+  // Apps Script runs within ±15 min of the minute asked: ~17:05-17:35, then an 18:00 retry for a late post.
+  [ScriptApp.WeekDay.THURSDAY, ScriptApp.WeekDay.SUNDAY].forEach((d) => [[17, 20], [18, 15]].forEach(([h, m]) =>
+    ScriptApp.newTrigger('importLeave').timeBased().onWeekDay(d).atHour(h).nearMinute(m).inTimezone(TZ).create()));
 }
 
 function dailyCheck() {
