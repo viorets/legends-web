@@ -60,10 +60,10 @@ export function renderBoard(view, war) {
       <header><i class="swatch"></i><h2 id="zh-${zi}">${esc(z.name)}</h2>
         <span class="zn">${mine.length ? `Party ${mine[0].n}${mine.length > 1 ? ` to ${mine.at(-1).n}` : ''}` : 'No parties'}</span>
         <details class="zedit"><summary class="btn ghost sm">Edit zone</summary><div class="menu">
-          <button data-zname="${zi}">Rename zone</button><button data-addp="${zi}">Add party</button>
+          <button data-zname="${zi}">Rename zone</button>
           <button data-delp="${zi}" ${z.count ? '' : 'disabled'}>Remove last party</button>
           ${z.count ? '' : `<button data-delz="${zi}">Remove zone</button>`}</div></details></header>
-      <div class="parties">${mine.map(party).join('')}</div></section>`;
+      <div class="parties">${mine.map(party).join('')}<button class="addp" data-addp="${zi}"><span aria-hidden="true">+</span> Add party<span class="vh"> to ${esc(z.name)}</span></button></div></section>`;
   }).join('');
   // Classes placed in each zone, most used first, with the parties that still need a Liu Mao Xing or Saint.
   const classes = b.zones.map((z, zi) => {

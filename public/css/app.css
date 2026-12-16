@@ -104,6 +104,13 @@ body.rail-open .board-wrap { grid-template-columns: minmax(0, 1fr) 300px; }
 /* Subgrid keeps the six rows level across a row of cards when one assignment wraps to two lines. */
 .party { grid-row: span 3; display: grid; grid-template-rows: subgrid; row-gap: 0; min-width: 0; background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; }
 .board[data-war="woe"] .party { grid-row: span 2; }
+/* Sits where the next party will appear; dashed so it never reads as a real party. */
+.addp { grid-row: span 3; min-height: 120px; display: grid; place-content: center; gap: 4px; font: 600 15px var(--body); color: var(--muted);
+  background: transparent; border: 2px dashed var(--line-2); border-radius: 12px; }
+.addp span[aria-hidden] { font-size: 28px; line-height: 1; text-align: center; }
+.addp:hover { color: var(--orange-ink); border-color: var(--orange); background: var(--orange-tint); }
+.addp:active { transform: translateY(1px); }
+.board[data-war="woe"] .addp { grid-row: span 2; }
 .party > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--zb); border-bottom: 1px solid var(--line); }
 .party.idle { border-style: dashed; }
 .party.idle > header { background: transparent; }
@@ -299,18 +306,18 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 .ar.ember { background: linear-gradient(165deg, #12050a 0%, #1f070d 45%, #4a0e16 78%, #6e1a12 100%); } /* leans black; ember only toward the bottom corner */
 .ar header { display: grid; grid-template-columns: 200px 1fr; gap: 28px; align-items: center; margin-bottom: 36px; }
 .ar header img { width: 200px; height: 200px; }
-.ar-k { font: 300 52px/1 'Montserrat', var(--body); letter-spacing: .06em; } /* the poster's thin spaced line */
-.ar-t { font: italic 900 58px/1.1 'Montserrat', var(--body); color: #ff8a2a; -webkit-text-stroke: 1.5px #fff; paint-order: stroke fill; margin: 6px 0; }
-.ar-s { font: 800 26px/1 'Montserrat', var(--body); letter-spacing: .04em; }
-.ar-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
-.ar-col h2 { font: 800 34px/1 'Montserrat', var(--body); text-align: right; letter-spacing: .04em; }
-.ar-days { text-align: right; color: #d9d2dc; font-size: 14px; margin: 6px 0 14px; }
+.ar-t { font: italic 900 50px/1.1 'Montserrat', var(--body); color: #fff; }
+.ar-t span { color: #ff8a2a; }
+.ar-k { font: 300 46px/1 'Montserrat', var(--body); letter-spacing: .06em; margin-top: 12px; } /* the poster's thin spaced line */
+.ar-days { display: flex; flex-wrap: wrap; gap: 6px 28px; color: #d9d2dc; font-size: 14px; margin: 0 0 14px; }
+.ar-days b { color: #fff; font: 800 15px 'Montserrat', var(--body); letter-spacing: .04em; margin-right: 4px; }
 .ar ol { list-style: none; padding: 0; display: grid; gap: 8px; }
-.ar li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto 34px; gap: 10px; align-items: center; min-height: 40px; padding: 0 14px;
+.ar li { display: grid; grid-template-columns: 56px minmax(0, 1fr) 210px 210px 34px; gap: 10px; align-items: center; min-height: 40px; padding: 0 14px;
   background: #fff; color: var(--ink); border-radius: 8px; font-size: 16px; }
 .ar li .n { font-weight: 700; color: #5c5c5c; font-size: 14px; font-variant-numeric: tabular-nums; }
 .ar li .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ar li .d { color: #5c5c5c; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ar li .d i { font: 800 12px 'Montserrat', var(--body); font-style: normal; color: var(--ink); letter-spacing: .04em; margin-right: 6px; }
 .ar li b { text-align: right; font-size: 18px; font-variant-numeric: tabular-nums; }
 .ar li.many .nm, .ar li.many b { color: #c8102e; } /* absent more than once */
 .ar li.none { display: block; padding: 10px 14px; color: #5c5c5c; font-style: italic; }
@@ -351,7 +358,7 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 }
 @media (max-width: 900px) { .zjump { display: flex; } }
 /* The header holds tabs, two board actions and the account only above 960px; below, the last two fold into Menu. */
-@media (max-width: 960px) {
+@media (max-width: 1100px) { /* five tabs plus the board buttons need about 1090px */
   .top { gap: 8px; padding: 0 10px; }
   .top .sp { display: none; }
   .brand { flex: none; }

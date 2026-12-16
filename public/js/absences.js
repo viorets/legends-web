@@ -24,14 +24,18 @@ async function load(m) {
   records = (await getDocs(q)).docs.map((d) => d.data());
 }
 
-function column(war) {
-  const r = absenceReport(records, S.members, war, month);
-  const missing = r.days.filter((d) => !r.recorded.includes(d) && d <= today());
-  return `<section class="ar-col"><h2>${WAR[war][0]}</h2>
-    <p class="ar-days">${WAR[war][1]} ${r.days.map(day).join(', ')}${missing.length ? ` · no list kept for ${missing.map(day).join(', ')}` : ''}</p>
-    <ol>${r.rows.map((x) => `<li class="${x.dates.length > 1 ? 'many' : ''}"><span class="n">#${esc(x.no)}</span><span class="nm">${esc(x.name)}</span>
-      <span class="d">${x.dates.map(day).join(' · ')}</span><b>${x.dates.length}</b></li>`).join('')
-      || `<li class="none">${r.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</li>`}</ol></section>`;
+function schedule(r, war) {
+  const missing = r[war].days.filter((d) => !r[war].recorded.includes(d) && d <= today());
+  return `<span><b>${WAR[war][0]}</b> ${WAR[war][1]} ${r[war].days.map(day).join(', ')}${missing.length ? ` (no list kept for ${missing.map(day).join(', ')})` : ''}</span>`;
+}
+
+function list() {
+  const r = absenceReport(records, S.members, month);
+  const wars = (x, w) => `<span class="d">${x[w].length ? `<i>${WAR[w][0]}</i> ${x[w].map(day).join(' · ')}` : ''}</span>`;
+  return `<p class="ar-days">${schedule(r, 'woe')}${schedule(r, 'woc')}</p>
+    <ol>${r.rows.map((x) => `<li class="${x.total > 1 ? 'many' : ''}"><span class="n">#${esc(x.no)}</span><span class="nm">${esc(x.name)}</span>
+      ${wars(x, 'woe')}${wars(x, 'woc')}<b>${x.total}</b></li>`).join('')
+      || `<li class="none">${r.woe.recorded.length || r.woc.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</li>`}</ol>`;
 }
 
 export async function renderAbsences(view) {
@@ -45,12 +49,12 @@ export async function renderAbsences(view) {
       <label>Month <input type="month" id="ar-m" value="${month}" max="${today().slice(0, 7)}"></label>
       <label>Background <select id="ar-bg">${Object.entries(BG).map(([k, v]) => `<option value="${k}" ${k === bg ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <button class="btn gold" id="ar-png">Download PNG</button></div>
-    <p class="hint">From the absent list of each WoE and WoC board. Red: absent more than once this month. Emailed to the guild admin on the last day of each month.</p>
+    <p class="hint">From the absent list of each WoE and WoC board. Red: absent more than once this month, WoE and WoC together. Emailed to the guild admin on the last day of each month.</p>
     <div class="ar-wrap"><div class="ar ${bg}" id="ar">
-      <header><img src="logo.png" alt="" width="200" height="200"><div><p class="ar-k">ABSENCE REPORT</p>
-        <p class="ar-t">LEGENDS ${esc(monthName(month).toUpperCase())}</p><p class="ar-s">WOE · WOC</p></div></header>
-      <div class="ar-cols">${column('woe')}${column('woc')}</div>
-      <footer><span>Absent more than once is marked in red.</span><span>LEGENDS guild · made ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></footer>
+      <header><img src="logo.png" alt="" width="200" height="200"><div><p class="ar-t"><span>LEGENDS</span> ABSENCE REPORT</p>
+        <p class="ar-k">${esc(monthName(month).toUpperCase())}</p></div></header>
+      ${list()}
+      <footer><span>Absent more than once this month (WoE and WoC together) is marked in red.</span><span>LEGENDS guild · made ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></footer>
     </div></div></section>`;
   view.querySelector('#ar-m').onchange = (e) => { if (e.target.value) { month = e.target.value; renderAbsences(view); } };
   view.querySelector('#ar-bg').onchange = (e) => { localStorage.setItem(BG_KEY, e.target.value); view.querySelector('#ar').className = `ar ${e.target.value}`; };

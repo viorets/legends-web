@@ -40,18 +40,21 @@ test('issues lists what would be wrong in the posted image', () => {
   assert.deepEqual(issues(b, members, 'woe').filter((x) => x.includes('mercenary')), []);
 });
 
-test('absenceReport counts each member per war and month, most absent first', () => {
+test('absenceReport gives one row per member with WoE and WoC dates, most absent first', () => {
   const recs = [
-    { war: 'woe', date: '2026-12-03', nos: ['5', '101'], names: { 5: 'Old5', 101: 'Eng' } },
-    { war: 'woe', date: '2026-12-10', nos: ['5'] },
+    { war: 'woe', date: '2026-12-10', nos: ['5', '101'], names: { 5: 'Old5', 101: 'Eng' } },
+    { war: 'woe', date: '2026-12-03', nos: ['9'] },
     { war: 'woe', date: '2026-11-26', nos: ['7'] }, // other month
-    { war: 'woc', date: '2026-12-06', nos: ['5'] }, // other war
-    { war: 'woe', date: '2026-12-17', nos: ['M2', '9'] },
+    { war: 'woc', date: '2026-12-06', nos: ['5', '9'] },
+    { war: 'woe', date: '2026-12-17', nos: ['M2', '5'] },
   ];
-  const r = absenceReport(recs, { 5: { ign: 'Five' } }, 'woe', '2026-12');
-  assert.deepEqual(r.days, ['2026-12-03', '2026-12-10', '2026-12-17', '2026-12-24', '2026-12-31']);
-  assert.deepEqual(r.recorded, ['2026-12-03', '2026-12-10', '2026-12-17']);
-  assert.deepEqual(r.rows.map((x) => [x.no, x.name, x.dates.length]), [['5', 'Five', 2], ['9', '#9', 1], ['101', 'Eng', 1], ['M2', '#M2', 1]]);
+  const r = absenceReport(recs, { 5: { ign: 'Five' } }, '2026-12');
+  assert.deepEqual(r.woe.days, ['2026-12-03', '2026-12-10', '2026-12-17', '2026-12-24', '2026-12-31']);
+  assert.deepEqual(r.woe.recorded, ['2026-12-03', '2026-12-10', '2026-12-17']);
+  assert.deepEqual(r.woc.recorded, ['2026-12-06']);
+  assert.deepEqual(r.rows.map((x) => [x.no, x.name, x.woe.join(), x.woc.join(), x.total]), [
+    ['5', 'Five', '2026-12-10,2026-12-17', '2026-12-06', 3], ['9', '#9', '2026-12-03', '2026-12-06', 2],
+    ['101', 'Eng', '2026-12-10', '', 1], ['M2', '#M2', '2026-12-17', '', 1]]);
   assert.deepEqual(warDays('2026-12', 'woc'), ['2026-12-06', '2026-12-13', '2026-12-20', '2026-12-27']);
 });
 
@@ -60,9 +63,7 @@ test('the monthly email script counts absences the same way as the app', () => {
   const gs = vm.runInNewContext(`${code}; ({ absenceReport, warDays })`);
   const recs = [{ war: 'woc', date: '2026-11-01', nos: ['3', 'M1'], names: { 3: 'Three' } }, { war: 'woc', date: '2026-11-08', nos: ['3'] },
     { war: 'woe', date: '2026-11-05', nos: ['3'] }];
-  for (const war of ['woe', 'woc']) {
-    assert.deepEqual(JSON.parse(JSON.stringify(gs.absenceReport(recs, { M1: { ign: 'Merc' } }, war, '2026-11'))), absenceReport(recs, { M1: { ign: 'Merc' } }, war, '2026-11'));
-  }
+  assert.deepEqual(JSON.parse(JSON.stringify(gs.absenceReport(recs, { M1: { ign: 'Merc' } }, '2026-11'))), absenceReport(recs, { M1: { ign: 'Merc' } }, '2026-11'));
 });
 
 test('LEAVE BOT summaries are read by member number', () => {

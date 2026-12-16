@@ -119,56 +119,53 @@ function warDays(month, war) {
   }
   return out;
 }
-function absenceReport(records, members, war, month) {
-  const recs = records.filter((r) => r.war === war && r.date.startsWith(month));
+function absenceReport(records, members, month) {
+  const recs = records.filter((r) => (r.war === 'woe' || r.war === 'woc') && r.date.startsWith(month));
   const rows = {};
   for (const r of recs) {
     for (const no of r.nos || []) {
-      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || `#${no}`, dates: [] };
-      rows[no].dates.push(r.date);
+      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || `#${no}`, woe: [], woc: [] };
+      rows[no][r.war].push(r.date);
     }
   }
   const num = (no) => (/^M/i.test(no) ? 1e6 : 0) + parseInt(no.replace(/\D/g, ''), 10);
-  for (const row of Object.values(rows)) row.dates.sort();
-  return {
-    days: warDays(month, war), recorded: recs.map((r) => r.date).sort(),
-    rows: Object.values(rows).sort((a, c) => c.dates.length - a.dates.length || num(a.no) - num(c.no)),
-  };
+  const total = (x) => x.woe.length + x.woc.length;
+  const list = Object.values(rows);
+  list.forEach((x) => { x.woe.sort(); x.woc.sort(); x.total = total(x); });
+  const war = (w) => ({ days: warDays(month, w), recorded: recs.filter((r) => r.war === w).map((r) => r.date).sort() });
+  return { woe: war('woe'), woc: war('woc'), rows: list.sort((a, c) => c.total - a.total || num(a.no) - num(c.no)) };
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const day = (iso) => String(+iso.slice(8));
 
-function column(records, members, war, month) {
-  const r = absenceReport(records, members, war, month);
-  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-  const missing = r.days.filter((d) => !r.recorded.includes(d) && d <= today);
-  const rows = r.rows.map((x) => {
-    const red = x.dates.length > 1 ? 'color:#c8102e;' : '';
-    return `<tr><td style="padding:3px 0"><table width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px"><tr>
-      <td style="padding:9px 12px;width:48px;font:700 13px Arial,sans-serif;color:#5c5c5c">#${esc(x.no)}</td>
-      <td style="padding:9px 4px;font:600 15px Arial,sans-serif;color:#111111;${red}">${esc(x.name)}</td>
-      <td style="padding:9px 4px;font:13px Arial,sans-serif;color:#5c5c5c;text-align:right">${x.dates.map(day).join(' · ')}</td>
-      <td style="padding:9px 12px;width:28px;font:700 17px Arial,sans-serif;color:#111111;text-align:right;${red}">${x.dates.length}</td></tr></table></td></tr>`;
-  }).join('') || `<tr><td style="padding:3px 0"><div style="background:#ffffff;border-radius:8px;padding:10px 12px;font:italic 14px Arial,sans-serif;color:#5c5c5c">${
-    r.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</div></td></tr>`;
-  return `<td valign="top" width="50%" style="padding:0 10px">
-    <div style="font:800 26px Arial,sans-serif;color:#ffffff;text-align:right;letter-spacing:1px">${war.toUpperCase()}</div>
-    <div style="font:13px Arial,sans-serif;color:#d9d2dc;text-align:right;margin:4px 0 10px">${war === 'woe' ? 'Thursday' : 'Sunday'} ${r.days.map(day).join(', ')}${
-      missing.length ? ` · no list kept for ${missing.map(day).join(', ')}` : ''}</div>
-    <table width="100%" cellpadding="0" cellspacing="0">${rows}</table></td>`;
+function schedule(r, war, today) {
+  const missing = r[war].days.filter((d) => !r[war].recorded.includes(d) && d <= today);
+  return `<b style="color:#ffffff">${war.toUpperCase()}</b> ${war === 'woe' ? 'Thursday' : 'Sunday'} ${r[war].days.map(day).join(', ')}${
+    missing.length ? ` (no list kept for ${missing.map(day).join(', ')})` : ''}`;
 }
 
 function sendReport(month) {
-  const records = fetchRecords(month); const members = fetchMembers();
+  const r = absenceReport(fetchRecords(month), fetchMembers(), month);
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   const title = Utilities.formatDate(new Date(`${month}-15T12:00:00`), TZ, 'MMMM yyyy').toUpperCase();
+  const cell = 'padding:9px 6px;font:13px Arial,sans-serif;color:#5c5c5c';
+  const wars = (x, w) => `<td style="${cell};width:150px">${x[w].length ? `<b style="color:#111111">${w.toUpperCase()}</b> ${x[w].map(day).join(' · ')}` : ''}</td>`;
+  const rows = r.rows.map((x) => {
+    const red = x.total > 1 ? 'color:#c8102e;' : '';
+    return `<tr><td style="padding:3px 0"><table width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px"><tr>
+      <td style="padding:9px 12px;width:48px;font:700 13px Arial,sans-serif;color:#5c5c5c">#${esc(x.no)}</td>
+      <td style="padding:9px 4px;font:600 15px Arial,sans-serif;color:#111111;${red}">${esc(x.name)}</td>${wars(x, 'woe')}${wars(x, 'woc')}
+      <td style="padding:9px 12px;width:28px;font:700 17px Arial,sans-serif;color:#111111;text-align:right;${red}">${x.total}</td></tr></table></td></tr>`;
+  }).join('') || `<tr><td style="padding:3px 0"><div style="background:#ffffff;border-radius:8px;padding:10px 12px;font:italic 14px Arial,sans-serif;color:#5c5c5c">${
+    r.woe.recorded.length || r.woc.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</div></td></tr>`;
   const html = `<div style="background:#12050a;padding:28px 24px;max-width:960px">
     <table cellpadding="0" cellspacing="0"><tr><td><img src="cid:logo" width="120" height="120" alt="LEGENDS"></td>
-      <td style="padding-left:18px"><div style="font:300 30px Arial,sans-serif;color:#ffffff;letter-spacing:3px">ABSENCE REPORT</div>
-        <div style="font:italic 900 34px Arial,sans-serif;color:#ff8a2a;margin:4px 0">LEGENDS ${esc(title)}</div>
-        <div style="font:800 18px Arial,sans-serif;color:#ffffff;letter-spacing:1px">WOE · WOC</div></td></tr></table>
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr>${column(records, members, 'woe', month)}${column(records, members, 'woc', month)}</tr></table>
-    <div style="font:12px Arial,sans-serif;color:#d9d2dc;margin-top:20px">Absent more than once is marked in red. From the absent list of each WoE and WoC board in the LEGENDS app.</div></div>`;
+      <td style="padding-left:18px"><div style="font:italic 900 32px Arial,sans-serif;color:#ffffff"><span style="color:#ff8a2a">LEGENDS</span> ABSENCE REPORT</div>
+        <div style="font:300 26px Arial,sans-serif;color:#ffffff;letter-spacing:3px;margin-top:6px">${esc(title)}</div></td></tr></table>
+    <div style="font:13px Arial,sans-serif;color:#d9d2dc;margin:22px 0 10px">${schedule(r, 'woe', today)} &nbsp;·&nbsp; ${schedule(r, 'woc', today)}</div>
+    <table width="100%" cellpadding="0" cellspacing="0">${rows}</table>
+    <div style="font:12px Arial,sans-serif;color:#d9d2dc;margin-top:20px">Absent more than once this month (WoE and WoC together) is marked in red. From the absent list of each WoE and WoC board in the LEGENDS app.</div></div>`;
   MailApp.sendEmail({
     to: REPORT_TO, subject: `LEGENDS absence report, ${title.charAt(0)}${title.slice(1).toLowerCase()}`, htmlBody: html,
     inlineImages: { logo: Utilities.newBlob(Utilities.base64Decode(LOGO_PNG_BASE64), 'image/png', 'logo.png') },

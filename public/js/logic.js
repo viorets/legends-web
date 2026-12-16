@@ -50,18 +50,23 @@ export function warDays(month, war) {
   return out;
 }
 
-// Monthly absences for one war from absences/{war}_{date} records: one row per member, most absences first.
-// Same rules as tools/absence-report/Code.gs, which emails it; change both together.
-export function absenceReport(records, members, war, month) {
-  const recs = records.filter((r) => r.war === war && r.date.startsWith(month));
+// Monthly absences from absences/{war}_{date} records: one row per member with WoE and WoC dates, most absent first.
+// Same code as tools/absence-report/Code.js, which emails it; tests/logic.test.mjs checks they agree.
+export function absenceReport(records, members, month) {
+  const recs = records.filter((r) => (r.war === 'woe' || r.war === 'woc') && r.date.startsWith(month));
   const rows = {};
-  for (const r of recs) for (const no of r.nos || []) (rows[no] ||= { no, name: members[no]?.ign || r.names?.[no] || `#${no}`, dates: [] }).dates.push(r.date);
+  for (const r of recs) {
+    for (const no of r.nos || []) {
+      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || `#${no}`, woe: [], woc: [] };
+      rows[no][r.war].push(r.date);
+    }
+  }
   const num = (no) => (/^M/i.test(no) ? 1e6 : 0) + parseInt(no.replace(/\D/g, ''), 10);
-  for (const row of Object.values(rows)) row.dates.sort();
-  return {
-    days: warDays(month, war), recorded: recs.map((r) => r.date).sort(),
-    rows: Object.values(rows).sort((a, c) => c.dates.length - a.dates.length || num(a.no) - num(c.no)),
-  };
+  const total = (x) => x.woe.length + x.woc.length;
+  const list = Object.values(rows);
+  list.forEach((x) => { x.woe.sort(); x.woc.sort(); x.total = total(x); });
+  const war = (w) => ({ days: warDays(month, w), recorded: recs.filter((r) => r.war === w).map((r) => r.date).sort() });
+  return { woe: war('woe'), woc: war('woc'), rows: list.sort((a, c) => c.total - a.total || num(a.no) - num(c.no)) };
 }
 
 const byKey = ([a], [c]) => { const [p, i] = a.split('_').map(Number); const [q, j] = c.split('_').map(Number); return p - q || i - j; };
