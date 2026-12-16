@@ -65,14 +65,21 @@ function parseLeave(title, text) {
   return { war, nos, names };
 }
 
-// Script properties (Project settings > Script properties): DISCORD_BOT_TOKEN, LEAVE_CHANNEL_ID.
+/** Run once: makes the key the Cloudflare Worker checks, and logs it to copy into the Worker's PROXY_KEY secret. */
+function newProxyKey() {
+  const key = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  PropertiesService.getScriptProperties().setProperty('LEAVE_PROXY_KEY', key);
+  Logger.log(key);
+}
+
+// Discord blocks Apps Script's servers, so the channel is read through tools/leave-proxy (a Cloudflare Worker).
+// Script properties: LEAVE_PROXY_URL (the Worker's address), LEAVE_PROXY_KEY (from newProxyKey).
 function importLeave() {
   const props = PropertiesService.getScriptProperties();
-  const token = props.getProperty('DISCORD_BOT_TOKEN'); const channel = props.getProperty('LEAVE_CHANNEL_ID');
-  if (!token || !channel) throw new Error('Set DISCORD_BOT_TOKEN and LEAVE_CHANNEL_ID in Script properties first.');
+  const url = props.getProperty('LEAVE_PROXY_URL'); const key = props.getProperty('LEAVE_PROXY_KEY');
+  if (!url || !key) throw new Error('Set LEAVE_PROXY_URL in Script properties and run newProxyKey() first.');
   const last = props.getProperty('LEAVE_LAST_ID');
-  const res = UrlFetchApp.fetch(`https://discord.com/api/v10/channels/${channel}/messages?limit=50${last ? `&after=${last}` : ''}`,
-    { headers: { Authorization: `Bot ${token}` }, muteHttpExceptions: true });
+  const res = UrlFetchApp.fetch(`${url.replace(/\/$/, '')}/?after=${last || ''}`, { headers: { 'x-key': key }, muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) throw new Error(`Discord ${res.getResponseCode()}: ${res.getContentText().slice(0, 300)}`);
   // Snowflake ids are numbers too big for JS; same length compares as text.
   const older = (a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);

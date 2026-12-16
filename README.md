@@ -54,8 +54,8 @@ month per war (red when absent more than once) and downloads it as a PNG. `tools
 (runs as the Firebase owner, pushed with `npx @google/clasp push`) that:
 
 - mails the month's report on its last day at 22:00 Bangkok;
-- Thursday and Sunday around 17:05-17:35 (retry around 18:00) reads new LEAVE BOT summaries from Discord and adds those members to the day's absence record, and to
-  the board when the summary is from today. Needs Script properties `DISCORD_BOT_TOKEN` and `LEAVE_CHANNEL_ID`.
+- Thursday and Sunday around 17:05-17:35 (retry around 18:00) reads new LEAVE BOT summaries from Discord through `tools/leave-proxy` (a Cloudflare Worker, because Discord blocks Apps Script with error 40333) and adds those members to the day's absence record, and to
+  the board when the summary is from today. Needs Script properties `LEAVE_PROXY_URL` and `LEAVE_PROXY_KEY` (run `newProxyKey()`); the Worker holds `DISCORD_BOT_TOKEN`, `LEAVE_CHANNEL_ID` and the same key as `PROXY_KEY`.
 
 Run `install()` once in the script editor after changing triggers.
 
