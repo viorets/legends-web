@@ -13,11 +13,11 @@ Mode: Operate. Audience: LEGENDS guild officers, desktop first and checking on p
 
 THESIS: Each war board is a stack of zones of party roster cards, judged by two tasks: find WoC Party 6 and its open slot; read Party 20's full Thai assignment without opening anything. Refuses the generic dark esports dashboard and the SaaS kanban. (Replaced "The Sticker Album" on 16 Dec 2026 after the GPT design brief.)
 
-OWN-WORLD: Light grey #ededed paper, black #111 top bar, one white 12px-radius card per party with a header tinted in the zone's export pastel, square controls. Noto Sans + Noto Sans Thai at 400 to 700, sentence case, no tracking; Barlow Condensed for the LEGENDS wordmark only. Orange owns live state; gold owns the Discord actions and preference markers.
+OWN-WORLD: Light grey #ededed paper, top bar in the guild banner's plum-to-ember gradient with a gold-to-orange italic LEGENDS wordmark, one white 12px-radius card per party with a header tinted in the zone's export pastel, square controls. Noto Sans + Noto Sans Thai at 400 to 700, sentence case, no tracking; Barlow Condensed for the LEGENDS wordmark only. Orange owns live state; gold owns the Discord actions and preference markers.
 
 STORY: The officer opens WoC, sees last war's parties, opens Unassigned, drags or picks members into open slots (the picker shows classes with gold stars and inheritance skills), checks the Alt / Not listed / Twice / Absent tags, opens Review for Discord, fixes what it lists, sends, and the change count clears.
 
-FIRST VIEWPORT: 56px black bar (logo, WoE/WoC/Members/Admin, Download PNG, gold Review for Discord, account). Board bar: "WoC · Sun 20 Dec", placed / unassigned / absent / changes, Paste absences, Unassigned (n). Zones with a 2px ink rule and Edit zone menu; party cards in the zone's own parties-per-row (WoC A: 3 + 3).
+FIRST VIEWPORT: 56px banner-gradient bar (logo, WoE/WoC/Members/Admin, Download PNG, gold Review for Discord, account). Board bar: "WoC · Sun 20 Dec", placed / unassigned / absent / changes, Paste absences, Unassigned (n). Zones with a 2px ink rule and Edit zone menu; party cards in the zone's own parties-per-row (WoC A: 3 + 3).
 
 FORM: The Roster Card.
 

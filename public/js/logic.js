@@ -29,7 +29,19 @@ export function freeNos(members, kind) {
   return out;
 }
 
-const byKey =([a], [c]) => { const [p, i] = a.split('_').map(Number); const [q, j] = c.split('_').map(Number); return p - q || i - j; };
+// Sheet short codes officers still type, from tools/sheet_to_seed.py CODES (codes that are not already the start of the name).
+export const CLASS_CODES = { 'Liu Mao Xing': 'lmx', 'Ancient Artifact User': 'elf', 'Luna Danseuse': 'dancer', 'Solar Trouvere': 'bard',
+  Saint: 'sa', 'Phantom Dancer': 'pd', Chronomancer: 'cm', Begetter: 'bg', 'Soul binder': 'sb', 'Blade soul': 'sbx' };
+
+// Every party with someone in it needs one of these.
+export const SUPPORT = ['Liu Mao Xing', 'Saint'];
+export function noSupport(b) {
+  const has = {};
+  for (const [k, s] of Object.entries(b.slots || {})) { const p = k.split('_')[0]; has[p] = has[p] || SUPPORT.includes(s.job); }
+  return Object.keys(has).filter((p) => !has[p]).sort((a, c) => a - c);
+}
+
+const byKey = ([a], [c]) => { const [p, i] = a.split('_').map(Number); const [q, j] = c.split('_').map(Number); return p - q || i - j; };
 
 // What a Discord post showed, stored with lastPost so removals and label or mark edits count as changes too.
 export const snapshot = (b) => ({
@@ -59,5 +71,6 @@ export function issues(b, members, war) {
     if (absent.has(s.no)) out.push(`${at}: ${who} is marked absent.`);
     if (seen[s.no]) out.push(`${at}: ${who} is also in ${seen[s.no]}.`); else seen[s.no] = at;
   }
+  for (const p of noSupport(b)) out.push(`Party ${p}: no ${SUPPORT.join(' or ')}.`);
   return out;
 }

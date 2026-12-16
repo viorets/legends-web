@@ -3,7 +3,10 @@
   --ink: #111; --paper: #ededed; --card: #fff; --line: #d9d9d9; --line-2: #808080; --muted: #565656;
   --orange: #f26a1b; --orange-ink: #a8440a; --orange-tint: #fff1e6; --gold: #c9a227; --gold-ink: #9a7300;
   --danger: #a8261c; --ok: #1d6b34;
-  --display: 'Barlow Condensed', 'Noto Sans Thai', sans-serif;
+  --display: 'Montserrat', 'Noto Sans', sans-serif;
+  /* The guild's LEGENDS banner (Canva): plum to ember orange, the right end kept dark enough for white text (5.5:1). */
+  --banner: linear-gradient(90deg, #12050a 0%, #3d0b14 25%, #7a1a1c 55%, #a8340f 80%, #b8420f 100%);
+  --wordmark: linear-gradient(90deg, #ffd447 0%, #ff9a2e 55%, #e0741f 100%);
   --body: 'Noto Sans', 'Noto Sans Thai', 'Segoe UI Symbol', 'Yu Gothic UI', 'Malgun Gothic', 'Microsoft YaHei', sans-serif;
   color-scheme: light;
 }
@@ -30,18 +33,21 @@ img { display: block; }
 code { font-size: 12px; background: var(--paper); padding: 1px 4px; }
 
 /* Top bar */
-.top { position: sticky; top: 0; z-index: 10; height: 56px; background: var(--ink); color: #fff; display: flex; align-items: center; gap: 24px; padding: 0 24px; }
-/* Barlow Condensed is kept for the LEGENDS wordmark only; everything a player reads is Noto, sentence case, no tracking. */
-.brand { display: flex; align-items: center; gap: 10px; font: 800 24px/1 var(--display); letter-spacing: .06em; color: #fff; text-decoration: none; }
-.brand img { width: 30px; height: auto; }
+.top { position: sticky; top: 0; z-index: 10; height: 56px; background: var(--ink) var(--banner); color: #fff; display: flex; align-items: center; gap: 24px; padding: 0 24px; }
+/* The wordmark copies the banner: Montserrat Black italic with a gold-to-orange fill. Everything a player reads stays Noto. */
+.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.brand img { width: 40px; height: auto; filter: drop-shadow(0 0 2px rgba(255, 190, 120, .45)); }
+.wm, .gate h1 { font: italic 900 26px/1 var(--display); background: var(--wordmark); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .5)); padding-right: .1em; }
 .tabs { display: flex; gap: 4px; }
-.tabs a { font: 600 14px/1 var(--body); padding: 10px 14px; color: #c8c3bb; text-decoration: none; white-space: nowrap; }
-.tabs a:hover { color: #fff; }
-.tabs a[aria-current] { color: var(--ink); background: var(--orange); }
+/* Tabs sit on any part of the gradient, so they are white; the current one is a dark plate with a gold underline. */
+.tabs a { font: 600 14px/1 var(--body); padding: 10px 14px; color: #fff; text-decoration: none; white-space: nowrap; }
+.tabs a:hover { background: rgba(0, 0, 0, .25); }
+.tabs a[aria-current] { background: rgba(0, 0, 0, .5); box-shadow: inset 0 -3px 0 #ffb547; }
 .acts, .topaction { display: flex; align-items: center; gap: 16px; }
-.menu-btn { display: none; align-items: center; background: none; color: #fff; border: 1px solid #6b6b6b; padding: 8px 12px; font: 600 14px/1 var(--body); }
-.who { display: flex; align-items: center; gap: 10px; color: #c8c3bb; font-size: 13px; }
-.who .link { color: #c8c3bb; }
+.menu-btn { display: none; align-items: center; background: rgba(0, 0, 0, .35); color: #fff; border: 1px solid rgba(255, 255, 255, .7); padding: 8px 12px; font: 600 14px/1 var(--body); }
+.who { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 13px; }
+.who .link { color: #fff; }
 
 /* Buttons */
 .btn { display: inline-flex; align-items: center; gap: 6px; font: 600 14px/1 var(--body); white-space: nowrap;
@@ -53,7 +59,8 @@ code { font-size: 12px; background: var(--paper); padding: 1px 4px; }
 .btn.gold:hover:not(:disabled) { background: #d9b43a; }
 .btn.ghost { background: transparent; border-color: var(--line-2); }
 .btn.ghost:hover:not(:disabled) { border-color: var(--ink); }
-.top .btn.ghost { color: #fff; border-color: #6b6b6b; }
+.top .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .7); background: rgba(0, 0, 0, .2); }
+.top .btn.gold { box-shadow: 0 0 0 1px var(--ink); } /* gold alone is 2.3:1 against the orange end of the bar */
 .top .btn.ghost:hover:not(:disabled) { border-color: #fff; }
 .btn.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
 .btn.sm { font-size: 13px; padding: 5px 9px; }
@@ -96,6 +103,7 @@ body.rail-open .board-wrap { grid-template-columns: minmax(0, 1fr) 300px; }
 .party.idle > header { background: transparent; }
 .party.changed > header { box-shadow: inset 0 -3px 0 var(--orange); }
 .party h3 { font: 700 16px/1.2 var(--body); }
+.party > header .tag { margin-right: auto; }
 .cnt { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cnt.part { color: var(--ink); font-weight: 700; }
 .party .label { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 6px 12px; font: 600 15px/1.4 var(--body); color: var(--ink); overflow-wrap: anywhere; }
@@ -144,6 +152,12 @@ body.rail-open .rail { display: block; }
 .need .ty { color: var(--muted); font-size: 12px; }
 .need.away li { grid-template-columns: 44px 1fr auto; }
 .rail .btn { margin: 0 6px 6px 0; }
+.zc { margin: 10px 0 14px; }
+.zc h3 { display: flex; align-items: center; gap: 8px; font: 700 14px/1.3 var(--body); }
+.zc .caution { margin: 6px 0; padding: 6px 8px; font-size: 13px; font-weight: 600; color: var(--danger); background: #fdecea; border: 1px solid var(--danger); border-radius: 4px; }
+.cc { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cc li { display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 2px; border: 1px solid var(--line); border-radius: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cc li.none { border: 0; padding: 0; color: var(--muted); }
 
 /* Dialogs */
 dialog { margin: auto; border: 1px solid var(--ink); padding: 0; background: var(--card); box-shadow: 0 18px 50px rgba(0, 0, 0, .28); max-height: 88vh; }
@@ -263,8 +277,10 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 .inline input[type=url] { flex: 1; min-width: 280px; }
 
 /* Sign-in gate */
-.gate { max-width: 420px; margin: 12vh auto; text-align: center; display: grid; gap: 16px; justify-items: center; padding: 0 20px; }
-.gate h1 { font: 800 56px/1 var(--display); letter-spacing: .08em; }
+.gate { max-width: 440px; margin: 12vh auto; text-align: center; display: grid; gap: 16px; justify-items: center; padding: 32px 24px;
+  background: linear-gradient(160deg, #12050a, #3d0b14 50%, #7a1a1c); color: #fff; border-radius: 12px; } /* dark half of the banner, so the error text holds 6.8:1 */
+.gate h1 { font-size: 56px; }
+.gate .err { color: #ffc2b8; }
 .gate img { width: 120px; height: auto; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; z-index: 100; max-width: 90vw;
@@ -293,7 +309,9 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 @media (max-width: 960px) {
   .top { gap: 8px; padding: 0 10px; }
   .top .sp { display: none; }
-  .brand { font-size: 0; gap: 0; flex: none; }
+  .brand { flex: none; }
+  .brand img { width: 36px; }
+  .wm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* still names the link */
   .tabs { flex: 1; min-width: 0; overflow-x: auto; }
   .tabs a { padding: 10px 8px; }
   .menu-btn { display: inline-flex; flex: none; }

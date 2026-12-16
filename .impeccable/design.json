@@ -216,7 +216,7 @@
     "typographyMeta": {
       "wordmark": {
         "displayName": "Wordmark",
-        "purpose": "LEGENDS in the top bar and on the sign-in gate; Barlow Condensed 800, the only use of that face."
+        "purpose": "LEGENDS in the top bar and on the sign-in gate; Montserrat Black italic with a gold-to-orange fill, the only use of that face."
       },
       "title": {
         "displayName": "Title",
@@ -314,7 +314,7 @@
       }
     ],
     "focus": {
-      "value": "2px solid #a8440a, offset 2px (orange #f26a1b on the black bar; inset -2px on slot rows)",
+      "value": "2px solid #a8440a, offset 2px (orange #f26a1b on the top bar; inset -2px on slot rows)",
       "purpose": "Global :focus-visible."
     },
     "exportSurface": {
@@ -375,9 +375,9 @@
       "name": "Top Bar",
       "kind": "nav",
       "refersTo": "top-bar",
-      "description": "56px black bar; active tab filled orange; actions fold into Menu at 960px and below.",
+      "description": "56px bar in the guild banner gradient; white tabs, current tab a dark plate with a gold underline; actions fold into Menu at 960px and below.",
       "html": "<nav class=\"ds-top\"><b class=\"ds-brand\">LEGENDS</b><a href=\"#\" aria-current=\"page\">WoC</a><a href=\"#\">Members</a></nav>",
-      "css": ".ds-top { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 24px; background: #111; } .ds-brand { font: 800 24px/1 'Barlow Condensed', sans-serif; letter-spacing: .06em; color: #fff; margin-right: 16px; } .ds-top a { font: 600 14px/1 'Noto Sans', 'Noto Sans Thai', sans-serif; padding: 10px 14px; color: #c8c3bb; text-decoration: none; } .ds-top a:hover { color: #fff; } .ds-top a[aria-current] { background: #f26a1b; color: #111; }"
+      "css": ".ds-top { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 24px; background: linear-gradient(90deg, #12050a 0%, #3d0b14 25%, #7a1a1c 55%, #a8340f 80%, #b8420f 100%); } .ds-brand { font: italic 900 26px/1 'Montserrat', sans-serif; background: linear-gradient(90deg, #ffd447, #ff9a2e 55%, #e0741f); -webkit-background-clip: text; background-clip: text; color: transparent; margin-right: 16px; } .ds-top a { font: 600 14px/1 'Noto Sans', 'Noto Sans Thai', sans-serif; padding: 10px 14px; color: #fff; text-decoration: none; } .ds-top a:hover { background: rgba(0,0,0,.25); } .ds-top a[aria-current] { background: rgba(0,0,0,.5); box-shadow: inset 0 -3px 0 #ffb547; }"
     },
     {
       "name": "Party Card",
@@ -416,7 +416,7 @@
     "northStar": "The Roster Card",
     "overview": "Each war board is a stack of zones, and each party is one white roster card: a header tinted with its zone's export colour, the party number on the left and the filled count (\"5 / 6\") on the right, the WoC assignment on its own line, then six numbered rows. An officer should find a party, read its assignment, see all six positions and spot an opening at a glance. Cards sit on light grey paper under a black top bar.\n\nOrange is the live colour: current tab, focus, hover, drop targets, and what changed since the last post. Gold is the publishing colour: the Review for Discord action, and the preferred-class stars and E/C markers in the picker and Members.\n\nThe exported party image is a separate surface with its own pastel look, copied from the guild's existing Discord images. The app's world never enters it.",
     "keyCharacteristics": [
-      "Grey paper, white rounded party cards, black bar.",
+      "Grey paper, white rounded party cards, a top bar in the guild banner's plum-to-ember gradient.",
       "Zone heading with a 2px ink rule; card headers tinted with the zone colour.",
       "Noto Sans and Noto Sans Thai throughout, sentence case, weights 400 to 700.",
       "Orange owns live state; gold owns publishing and preference.",
@@ -464,7 +464,7 @@
       "Don't use orange text below 18px; use Burnt Orange Ink, and not on the salmon zone tint.",
       "Don't nest a button inside a slot button.",
       "Don't bring orange, black, gold or app styling into the export sheet.",
-      "Don't set member names or assignments in Barlow Condensed or trim the body font fallbacks."
+      "Don't set member names or assignments in the wordmark face or trim the body font fallbacks."
     ]
   }
 }

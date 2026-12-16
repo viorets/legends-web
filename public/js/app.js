@@ -37,7 +37,7 @@ function signedOut(msg = '') {
     <img src="logo.png" alt="" width="120" height="112"><h1>LEGENDS</h1>
     <p>Party planning for WoE and WoC. Sign in with the Google account an admin added.</p>
     ${msg ? `<p class="err" role="alert">${msg}</p>` : ''}
-    <button class="btn primary" id="signin">Sign in with Google</button></section>`;
+    <button class="btn gold" id="signin">Sign in with Google</button></section>`;
   view.querySelector('#signin').onclick = () => signIn().catch((e) => signedOut(esc(e.message)));
 }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nameKey, partyMap, snapshot, changes, issues, freeNos } from '../public/js/logic.js';
+import { nameKey, partyMap, snapshot, changes, issues, freeNos, noSupport } from '../public/js/logic.js';
 
 test('freeNos keeps Thai 1-100, English 101+, mercenaries M', () => {
   const m = { 1: {}, 3: {}, 100: {}, 101: {}, 105: {}, M2: {} };
@@ -32,8 +32,16 @@ test('issues lists what would be wrong in the posted image', () => {
     'Party 1 slot 3: Ann is marked absent.',
     'Party 2 slot 1: Ann is marked absent.',
     'Party 2 slot 1: Ann is also in Party 1 slot 3.',
+    'Party 1: no Liu Mao Xing or Saint.',
+    'Party 2: no Liu Mao Xing or Saint.',
   ]);
   assert.deepEqual(issues(b, members, 'woe').filter((x) => x.includes('mercenary')), []);
+});
+
+test('noSupport flags filled parties without Liu Mao Xing or Saint, in number order', () => {
+  const slots = { '10_1': { job: 'Ellinia' }, '2_4': { job: 'Saint' }, '2_1': { job: 'Hela' }, '3_2': { job: 'Liu Mao Xing' }, '9_1': { job: '' } };
+  assert.deepEqual(noSupport({ slots }), ['9', '10']);
+  assert.deepEqual(noSupport({}), []);
 });
 
 const Z = [{ count: 2 }, { count: 3 }, { count: 1 }]; // parties 1-2, 3-5, 6

@@ -17,11 +17,12 @@ colors:
   ok: "#1d6b34"
 typography:
   wordmark:
-    fontFamily: "'Barlow Condensed', sans-serif"
-    fontSize: "24px"
-    fontWeight: 800
+    fontFamily: "'Montserrat', sans-serif"
+    fontSize: "26px"
+    fontWeight: 900
+    fontStyle: italic
     lineHeight: 1
-    letterSpacing: "0.06em"
+    letterSpacing: "0"
   title:
     fontFamily: "'Noto Sans', 'Noto Sans Thai', sans-serif"
     fontSize: "30px"
@@ -129,14 +130,14 @@ Orange is the live colour: current tab, focus, hover, drop targets, and what cha
 The exported party image is a separate surface with its own pastel look, copied from the guild's existing Discord images. The app's world never enters it.
 
 **Design Read:** a party-planning tool for Thai and English guild officers, desktop first and usable on a phone, as roster cards grouped by zone. Dial: ENERGY 2 / RHYTHM 1 / MOTION 1.
-- ENERGY 2: the black bar, orange live state and zone-tinted card headers give the guild its voice; the cards stay calm enough to scan 100+ names.
+- ENERGY 2: the banner-gradient bar, orange live state and zone-tinted card headers give the guild its voice; the cards stay calm enough to scan 100+ names.
 - RHYTHM 1: every board uses the same cards on purpose, laid out per zone the way the posted image is, so officers find Party 12 in the same place every week.
 - MOTION 1: hover and pressed states plus one short toast rise; nothing moves on its own, and reduced motion turns that off too.
 
 **Why these choices, one line each:**
 - Colour: orange, black, white and gold are the guild's colours from the brief; orange marks live state, gold marks publishing and preference.
 - Zone tint on card headers: the same pastel the posted image uses, so the board and the image read as the same map; the zone name stays visible so colour is never the only cue.
-- Type: Noto Sans with Noto Sans Thai for everything a player reads, at weights up to 700 (the loaded ones), so Thai never gets synthetic bold; Barlow Condensed is kept for the LEGENDS wordmark only.
+- Type: Noto Sans with Noto Sans Thai for everything a player reads, at weights up to 700 (the loaded ones), so Thai never gets synthetic bold; Montserrat Black italic is kept for the LEGENDS wordmark only.
 - No forced uppercase or tracking: names, zones and assignments mix Thai, English and symbols, and WoE / WoC keep their mixed case.
 - Cards with a 12px radius: one boundary per six-player party, so adjacent parties never blend; controls stay square so they read as controls, not containers.
 - Columns per zone: each zone's parties-per-row from the export layout is the maximum, so WoC Zone A shows A1 parties 1 to 3 together and A2 parties 4 to 6 together.
@@ -145,7 +146,7 @@ The exported party image is a separate surface with its own pastel look, copied 
 - Light theme only: the brief's palette is white with black and orange, and the exported image is white.
 
 **Key Characteristics:**
-- Grey paper, white rounded party cards, black bar.
+- Grey paper, white rounded party cards, a top bar in the guild banner's plum-to-ember gradient.
 - Zone heading with a 2px ink rule; card headers tinted with the zone colour.
 - Noto Sans and Noto Sans Thai throughout, sentence case, weights 400 to 700.
 - Orange owns live state; gold owns publishing and preference.
@@ -156,7 +157,7 @@ The exported party image is a separate surface with its own pastel look, copied 
 A neutral grey-and-white page with one hot accent (orange), one publishing accent (gold), and the export's zone pastels on card headers.
 
 ### Primary
-- **Signal Orange** (orange): active tab fill, focus ring on the black bar, changed-slot inset bar, changed-party header underline, drop-target ring, selected class ring, checkbox accent.
+- **Signal Orange** (orange): focus ring on the top bar, changed-slot inset bar, changed-party header underline, drop-target ring, selected class ring, checkbox accent.
 - **Burnt Orange Ink** (orange-ink): the text-safe orange on white and on paper (5.1:1): change count, rail counts, text links, focus ring on light surfaces.
 - **Orange Wash** (orange-tint): hover fill for slots, assignments, menu items and picker rows; the picker's current-slot strip.
 
@@ -168,7 +169,7 @@ A neutral grey-and-white page with one hot accent (orange), one publishing accen
 Sky #C5EFFF, butter #FFF2CC, mint #E1FFD2, salmon #FFCFC9, lilac #F7E9FF. Used on party card headers and the 16px zone swatch only. Graphite text holds at least 5.2:1 on all five; Burnt Orange Ink does not (4.3:1 on salmon), so the partly filled count uses bold ink instead.
 
 ### Neutral
-- **Album Black** (ink): top bar, text, primary button, zone rule, dialog border, toast.
+- **Album Black** (ink): text, primary button, zone rule, dialog border, toast.
 - **Album Paper** (paper): page background behind cards.
 - **Card White** (card): party cards, rail, dialogs, inputs.
 - **Hairline** (line): header and assignment dividers, job-tile borders, dialog dividers; #ececec between slot rows.
@@ -185,7 +186,7 @@ Sky #C5EFFF, butter #FFF2CC, mint #E1FFD2, salmon #FFCFC9, lilac #F7E9FF. Used o
 
 ## Typography
 
-**Wordmark:** Barlow Condensed 800, LEGENDS only (top bar and sign-in gate).
+**Wordmark:** Montserrat Black italic with a gold-to-orange fill (#ffd447 to #e0741f) and a 2px dark drop, copied from the guild's Canva LEGENDS banner. LEGENDS only (top bar and sign-in gate); the font loads as a 6-letter subset.
 **Everything else:** Noto Sans with Noto Sans Thai, then Segoe UI Symbol, Yu Gothic UI, Malgun Gothic, Microsoft YaHei. Loaded weights: 400, 600, 700.
 
 ### Hierarchy
@@ -248,7 +249,7 @@ Square, 1px border, 600 14px Noto, 9px 14px padding; small 5px 9px at 13px.
 Header with count in Burnt Orange Ink and a close button. Rows are a 44px number / name / type / action grid; rows drag onto slots. Clear absent list sits at the bottom; Paste absences lives in the board bar.
 
 ### Navigation
-56px black bar, sticky. Wordmark with the 30px logo. Tabs 600 14px, warm grey (#c8c3bb) at rest, white on hover, active tab filled orange with ink text. Right side: Download PNG (ghost), Review for Discord (gold), user name and Sign out. At 960px and below these fold into Menu.
+56px sticky bar in the banner gradient (#12050a, #3d0b14, #7a1a1c, #a8340f, #b8420f left to right; the right end stops darker than the banner so white text keeps 5.5:1). Wordmark with the 40px logo (36px and logo only at 960px and below). Tabs 600 14px white; the current tab is a dark plate with a 3px gold (#ffb547) underline. Right side: Download PNG (white-outlined ghost), Review for Discord (gold with a 1px ink ring, since gold alone is 2.3:1 on the orange end), user name and Sign out in white. At 960px and below these fold into Menu. The sign-in gate is a 12px-radius panel in the dark half of the same gradient.
 
 ### Dialogs and class picker
 1px ink border, square, dialog lift, max 88vh, sticky header with a 700 20px title and an SVG close cross. The picker shows the current member strip, a labelled search, then rows: number, name, status, and 34px class tiles with Gold Ink stars on preferred classes; placed members are disabled. On phones the tiles wrap under the name line and long names wrap instead of clipping.
@@ -277,4 +278,4 @@ The 2K party image reproduces the guild's existing reference images, not the app
 - **Don't** use orange text below 18px; use Burnt Orange Ink, and not on the salmon zone tint.
 - **Don't** nest a button inside a slot button.
 - **Don't** bring orange, black, gold or app styling into the export sheet.
-- **Don't** set member names or assignments in Barlow Condensed or trim the body font fallbacks.
+- **Don't** set member names or assignments in the wordmark face or trim the body font fallbacks.
