@@ -18,7 +18,18 @@ export function partyMap(oldZones, zones) {
   return map;
 }
 
-const byKey = ([a], [c]) => { const [p, i] = a.split('_').map(Number); const [q, j] = c.split('_').map(Number); return p - q || i - j; };
+// Free numbers in a group, lowest first: gaps left by removed players, then the next 20 past the highest (10 for mercenaries).
+export function freeNos(members, kind) {
+  const nos = Object.keys(members); const merc = (n) => /^M/i.test(n); const top = (list) => Math.max(0, ...list);
+  const [lo, hi, pre] = kind === 'th' ? [1, 100, '']
+    : kind === 'en' ? [101, top([100, ...nos.filter((n) => !merc(n)).map(Number)]) + 20, '']
+      : [1, top(nos.filter(merc).map((n) => parseInt(n.slice(1)) || 0)) + 10, 'M'];
+  const out = [];
+  for (let i = lo; i <= hi; i++) if (!members[pre + i]) out.push(pre + i);
+  return out;
+}
+
+const byKey =([a], [c]) => { const [p, i] = a.split('_').map(Number); const [q, j] = c.split('_').map(Number); return p - q || i - j; };
 
 // What a Discord post showed, stored with lastPost so removals and label or mark edits count as changes too.
 export const snapshot = (b) => ({

@@ -93,7 +93,7 @@ export function renderAdmin(view) {
     } catch (x) { fail(x); }
   };
   view.querySelector('#backup').onclick = () => {
-    const blob = new Blob([JSON.stringify({ members: S.members, boards: S.boards }, null, 1)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ members: S.members, boards: S.boards, classes: S.classes, users: S.users }, null, 1)], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `legends-backup-${new Date().toISOString().slice(0, 10)}.json` });
     a.click();
   };
@@ -106,6 +106,7 @@ export function renderAdmin(view) {
       for (const no of Object.keys(S.members)) if (!seed.members[no]) batch.delete(doc(db, 'members', no));
       for (const [no, m] of Object.entries(seed.members)) batch.set(doc(db, 'members', no), m);
       for (const war of ['woe', 'woc']) batch.set(doc(db, 'boards', war), seed.boards[war]);
+      if (seed.classes?.length) batch.set(doc(db, 'config', 'classes'), { list: seed.classes }); // backups carry the class list
       await batch.commit(); toast('Seed imported.');
     } catch (x) { fail(x); } finally { e.target.value = ''; }
   };

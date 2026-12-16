@@ -1,6 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nameKey, partyMap, snapshot, changes, issues } from '../public/js/logic.js';
+import { nameKey, partyMap, snapshot, changes, issues, freeNos } from '../public/js/logic.js';
+
+test('freeNos keeps Thai 1-100, English 101+, mercenaries M', () => {
+  const m = { 1: {}, 3: {}, 100: {}, 101: {}, 105: {}, M2: {} };
+  const th = freeNos(m, 'th');
+  assert.equal(th[0], '2'); assert.ok(!th.includes('3') && !th.includes('100') && th.at(-1) === '99');
+  const en = freeNos(m, 'en');
+  assert.deepEqual([en[0], en.at(-1)], ['102', '125']); assert.ok(!en.includes('105'));
+  assert.deepEqual(freeNos(m, 'merc').slice(0, 2), ['M1', 'M3']);
+  assert.equal(freeNos({}, 'en')[0], '101');
+});
 
 test('changes counts removals, swaps, labels and marks since the last post', () => {
   const posted = { slots: { '1_1': { no: '1', job: 'Ellinia' }, '1_2': { no: '2', job: 'Blade soul' } }, labels: { 1: 'A1' }, noMark: {} };

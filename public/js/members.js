@@ -1,8 +1,9 @@
 import {
-  db, doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, deleteField, arrayRemove,
+  db, doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, runTransaction, deleteField, arrayRemove,
 } from './firebase.js';
 import { S, CLOSE, esc, icon, isMerc, sortNo, nameKey, memberKeys, toast, webp, SKILLS, skillImg, skillBase, skillTier } from './data.js';
 import { STAR } from './board.js';
+import { freeNos } from './logic.js';
 
 let filter = { text: '', kind: 'all' };
 const KINDS = { all: 'All members', th: 'Thai (1–100)', en: 'English (101+)', merc: 'Mercenaries', inactive: 'Inactive', excluded: 'Excluded from reports' };
@@ -43,17 +44,7 @@ export function renderMembers(view) {
   draw();
 }
 
-// Free numbers in a group, lowest first: gaps left by removed players, then the next 20 past the highest (10 for mercenaries).
-function freeNos(kind) {
-  const nos = Object.keys(S.members); const top = (list) => Math.max(0, ...list);
-  const [lo, hi, pre] = kind === 'th' ? [1, 100, '']
-    : kind === 'en' ? [101, top([100, ...nos.filter((n) => !isMerc(n)).map(Number)]) + 20, '']
-      : [1, top(nos.filter(isMerc).map((n) => parseInt(n.slice(1)) || 0)) + 10, 'M'];
-  const out = [];
-  for (let i = lo; i <= hi; i++) if (!S.members[pre + i]) out.push(pre + i);
-  return out;
-}
-const noOptions = (kind) => freeNos(kind).map((n) => `<option>${n}</option>`).join('') || '<option value="">No free number</option>';
+const noOptions = (kind) => freeNos(S.members, kind).map((n) => `<option>${n}</option>`).join('') || '<option value="">No free number</option>';
 
 /** Downscale to WebP under `limit` characters: Firestore documents cap at 1 MiB (Spark plan has no Storage). */
 async function shrink(file, steps, limit) {
@@ -172,15 +163,20 @@ async function loadPics(dlg, no, m) {
 
 async function deleteMember(no, ign) {
   if (!confirm(`Delete #${no} ${ign}? This removes them from both boards and deletes their pictures.`)) return false;
-  const batch = writeBatch(db);
-  batch.delete(doc(db, 'members', no));
-  (await getDocs(query(collection(db, 'pictures'), where('no', '==', no)))).forEach((d) => { batch.delete(d.ref); batch.delete(doc(db, 'pictureFull', d.id)); });
-  for (const war of ['woe', 'woc']) {
-    const upd = { absent: arrayRemove(no) };
-    for (const [k, s] of Object.entries(S.boards[war]?.slots || {})) if (s.no === no) upd[`slots.${k}`] = deleteField();
-    if (S.boards[war]?.zones) batch.update(doc(db, 'boards', war), upd);
-  }
-  await batch.commit();
+  const pics = await getDocs(query(collection(db, 'pictures'), where('no', '==', no)));
+  // Boards are read inside the transaction so a slot another officer just filled with this member is cleared too.
+  await runTransaction(db, async (tx) => {
+    const refs = ['woe', 'woc'].map((war) => doc(db, 'boards', war));
+    const boards = await Promise.all(refs.map((r) => tx.get(r)));
+    tx.delete(doc(db, 'members', no));
+    pics.forEach((d) => { tx.delete(d.ref); tx.delete(doc(db, 'pictureFull', d.id)); });
+    boards.forEach((b, i) => {
+      if (!b.exists()) return;
+      const upd = { absent: arrayRemove(no) };
+      for (const [k, s] of Object.entries(b.data().slots || {})) if (s.no === no) upd[`slots.${k}`] = deleteField();
+      tx.update(refs[i], upd);
+    });
+  });
   toast(`Deleted #${no} ${ign}.`);
   return true;
 }
