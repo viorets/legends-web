@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Bootstrap admin is hardcoded so access can never be locked out; other admins live in /users.
+    function email() { return request.auth.token.email.lower(); }
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function userDoc() { return /databases/$(db)/documents/users/$(email()); }
+    function isMember() { return signedIn() && (email() == 'minimint4321@gmail.com' || exists(userDoc())); }
+    function isAdmin() {
+      return signedIn() && (email() == 'minimint4321@gmail.com'
+        || (exists(userDoc()) && get(userDoc()).data.role == 'admin'));
+    }
+
+    match /users/{e} { allow read: if isAdmin() || (isMember() && e == email()); allow write: if isAdmin(); }
+    match /config/{d} { allow read: if isMember(); allow write: if isAdmin(); }
+    match /members/{id} { allow read, write: if isMember(); }
+    // Small thumbnail docs are listed; the full picture is fetched only when opened.
+    match /pictures/{id} {
+      allow read, delete: if isMember();
+      allow create, update: if isMember() && request.resource.data.thumb.size() < 100000;
+    }
+    match /pictureFull/{id} {
+      allow read, delete: if isMember();
+      allow create, update: if isMember() && request.resource.data.dataUrl.size() < 1000000;
+    }
+    // Latest party image for the guild bot, under an unguessable key from config/bot. Get by key only, never list.
+    match /botExports/{id} { allow get: if true; allow write: if isMember(); }
+    match /boards/{id} { allow read, write: if isMember() && id in ['woe', 'woc']; }
+  }
+}

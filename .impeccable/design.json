@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T21:30:00+07:00",
+  "title": "Design System: LEGENDS",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Album Black",
+        "canonical": "#111",
+        "oklch": "oklch(17.8% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Album Paper",
+        "canonical": "#ededed",
+        "oklch": "oklch(94.6% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#fff",
+        "oklch": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d9d9d9",
+        "oklch": "oklch(88.5% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "line-2": {
+        "role": "neutral",
+        "displayName": "Pencil Line",
+        "canonical": "#808080",
+        "oklch": "oklch(79.8% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#565656",
+        "oklch": "oklch(45.3% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "orange": {
+        "role": "primary",
+        "displayName": "Signal Orange",
+        "canonical": "#f26a1b",
+        "oklch": "oklch(68.2% 0.186 45)",
+        "tonalRamp": [
+          "#220000",
+          "#4e0700",
+          "#7e1e00",
+          "#b13600",
+          "#d76122",
+          "#f29165",
+          "#ffbc99",
+          "#ffdfc4"
+        ]
+      },
+      "orange-ink": {
+        "role": "primary",
+        "displayName": "Burnt Orange Ink",
+        "canonical": "#a8440a",
+        "oklch": "oklch(54.8% 0.156 44)",
+        "tonalRamp": [
+          "#1f0000",
+          "#491000",
+          "#762800",
+          "#a84204",
+          "#cc6a3d",
+          "#e99673",
+          "#ffbfa4",
+          "#ffe1cc"
+        ]
+      },
+      "orange-tint": {
+        "role": "primary",
+        "displayName": "Orange Wash",
+        "canonical": "#fff1e6",
+        "oklch": "oklch(96.6% 0.021 61)",
+        "tonalRamp": [
+          "#0e0a08",
+          "#2b2520",
+          "#4c433c",
+          "#6f645b",
+          "#92877e",
+          "#b5aca5",
+          "#d7cfca",
+          "#f3ede9"
+        ]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Trophy Gold",
+        "canonical": "#c9a227",
+        "oklch": "oklch(72.8% 0.138 90)",
+        "tonalRamp": [
+          "#150800",
+          "#362300",
+          "#5b4000",
+          "#836000",
+          "#a68519",
+          "#c6ab62",
+          "#e4cf98",
+          "#feeec3"
+        ]
+      },
+      "gold-ink": {
+        "role": "secondary",
+        "displayName": "Gold Ink",
+        "canonical": "#9a7300",
+        "oklch": "oklch(57.9% 0.119 85)",
+        "tonalRamp": [
+          "#140800",
+          "#362200",
+          "#5b4000",
+          "#835f00",
+          "#a68435",
+          "#c7aa6f",
+          "#e5cea1",
+          "#feedc9"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Error Red",
+        "canonical": "#a8261c",
+        "oklch": "oklch(48.1% 0.168 29)",
+        "tonalRamp": [
+          "#210000",
+          "#4c0805",
+          "#7b1f16",
+          "#ae362b",
+          "#d46152",
+          "#f09082",
+          "#ffbbae",
+          "#ffded4"
+        ]
+      },
+      "ok": {
+        "role": "neutral",
+        "displayName": "Done Green",
+        "canonical": "#1d6b34",
+        "oklch": "oklch(46.7% 0.114 149)",
+        "tonalRamp": [
+          "#001002",
+          "#062f13",
+          "#1b522a",
+          "#317742",
+          "#5a9a67",
+          "#8abd92",
+          "#b5ddbb",
+          "#d9f8dd"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "LEGENDS in the top bar and on the sign-in gate; Barlow Condensed 800, the only use of that face."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page title, 30px (24px on phones)."
+      },
+      "zone": {
+        "displayName": "Zone",
+        "purpose": "Zone names, 21px."
+      },
+      "party": {
+        "displayName": "Party",
+        "purpose": "\"Party n\" in the card header, 16px."
+      },
+      "assignment": {
+        "displayName": "Assignment",
+        "purpose": "WoC assignment line, 15px 600, wraps (Thai included)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Player names in rows (14px desktop, 15px phone) and default text."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Tabs and buttons, 600 14px, sentence case."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Slot numbers, counts, hints, table headers; tabular figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dialog-lift",
+        "value": "0 18px 50px rgba(0, 0, 0, .28)",
+        "purpose": "Modal dialogs."
+      },
+      {
+        "name": "menu-lift",
+        "value": "0 8px 24px rgba(0, 0, 0, .16)",
+        "purpose": "Edit zone menu."
+      },
+      {
+        "name": "drawer-lift",
+        "value": "-12px 0 40px rgba(0, 0, 0, .25)",
+        "purpose": "Unassigned panel as a drawer below 1180px."
+      },
+      {
+        "name": "changed-bar",
+        "value": "inset 3px 0 0 #f26a1b",
+        "purpose": "Slot changed since the last post."
+      },
+      {
+        "name": "live-ring",
+        "value": "inset 0 0 0 2px #f26a1b",
+        "purpose": "Drag-over slot, selected class tile."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": "background .15s, color .15s",
+        "purpose": "Button hover."
+      },
+      {
+        "name": "toast-rise",
+        "value": ".25s cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Toast enters 12px upward."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition none",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "rail-default-open",
+        "value": "1500px"
+      },
+      {
+        "name": "rail-drawer",
+        "value": "1179px"
+      },
+      {
+        "name": "zone-jump",
+        "value": "900px"
+      },
+      {
+        "name": "header-menu",
+        "value": "960px"
+      },
+      {
+        "name": "phone",
+        "value": "720px"
+      }
+    ],
+    "focus": {
+      "value": "2px solid #a8440a, offset 2px (orange #f26a1b on the black bar; inset -2px on slot rows)",
+      "purpose": "Global :focus-visible."
+    },
+    "exportSurface": {
+      "purpose": "Separate non-brand surface: 2K Discord party image reproducing C:\\Download\\WoE_2026-12-16_16.29.png and WoC_2026-12-16_16.29.png. App colours never enter it.",
+      "canvas": "2296px",
+      "output": "2560px wide PNG, white, no outer border",
+      "zonePalette": [
+        {
+          "bg": "#C5EFFF",
+          "border": "#8FE0FF"
+        },
+        {
+          "bg": "#FFF2CC",
+          "border": "#FFE599"
+        },
+        {
+          "bg": "#E1FFD2",
+          "border": "#B6D7A8"
+        },
+        {
+          "bg": "#FFCFC9",
+          "border": "#DD7E6B"
+        },
+        {
+          "bg": "#F7E9FF",
+          "border": "#E6C0FF"
+        }
+      ],
+      "source": "public/css/export.css, public/js/export.js"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Black button for confirming actions.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Save</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; font: 600 14px/1 'Noto Sans', 'Noto Sans Thai', sans-serif; white-space: nowrap; padding: 9px 14px; border: 1px solid #111; border-radius: 0; background: #fff; color: #111; cursor: pointer; transition: background .15s, color .15s; } .ds-btn:focus-visible { outline: 2px solid #a8440a; outline-offset: 2px; } .ds-btn:active { transform: translateY(1px); } .ds-btn:disabled { opacity: .45; cursor: not-allowed; } .ds-btn-primary { background: #111; color: #fff; } .ds-btn-primary:hover { background: #333; }"
+    },
+    {
+      "name": "Gold Discord Button",
+      "kind": "button",
+      "refersTo": "button-gold",
+      "description": "Review for Discord and Send to Discord only.",
+      "html": "<button class=\"ds-btn ds-btn-gold\">Review for Discord</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; font: 600 14px/1 'Noto Sans', 'Noto Sans Thai', sans-serif; white-space: nowrap; padding: 9px 14px; border: 1px solid #111; border-radius: 0; background: #fff; color: #111; cursor: pointer; transition: background .15s, color .15s; } .ds-btn:focus-visible { outline: 2px solid #a8440a; outline-offset: 2px; } .ds-btn:active { transform: translateY(1px); } .ds-btn:disabled { opacity: .45; cursor: not-allowed; } .ds-btn-gold { background: #c9a227; border-color: #c9a227; color: #111; } .ds-btn-gold:hover { background: #d9b43a; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Default board action (Paste absences, Unassigned, Edit zone).",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Unassigned (5)</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; font: 600 14px/1 'Noto Sans', 'Noto Sans Thai', sans-serif; white-space: nowrap; padding: 9px 14px; border: 1px solid #111; border-radius: 0; background: #fff; color: #111; cursor: pointer; transition: background .15s, color .15s; } .ds-btn:focus-visible { outline: 2px solid #a8440a; outline-offset: 2px; } .ds-btn:active { transform: translateY(1px); } .ds-btn:disabled { opacity: .45; cursor: not-allowed; } .ds-btn-ghost { background: transparent; border-color: #808080; } .ds-btn-ghost:hover { border-color: #111; }"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "56px black bar; active tab filled orange; actions fold into Menu at 960px and below.",
+      "html": "<nav class=\"ds-top\"><b class=\"ds-brand\">LEGENDS</b><a href=\"#\" aria-current=\"page\">WoC</a><a href=\"#\">Members</a></nav>",
+      "css": ".ds-top { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 24px; background: #111; } .ds-brand { font: 800 24px/1 'Barlow Condensed', sans-serif; letter-spacing: .06em; color: #fff; margin-right: 16px; } .ds-top a { font: 600 14px/1 'Noto Sans', 'Noto Sans Thai', sans-serif; padding: 10px 14px; color: #c8c3bb; text-decoration: none; } .ds-top a:hover { color: #fff; } .ds-top a[aria-current] { background: #f26a1b; color: #111; }"
+    },
+    {
+      "name": "Party Card",
+      "kind": "card",
+      "refersTo": "party-card",
+      "description": "One card per six-player party: zone-tinted header with number and count, WoC assignment line, six 36px rows; first empty row says + Add member; the blue ! sits beside slot 1; only exceptions are tagged (Alt, Not listed, Twice, Absent).",
+      "html": "<article class=\"ds-party\" style=\"--zb:#C5EFFF\"><header><h3>Party 6</h3><span class=\"ds-cnt ds-part\">5 / 6</span></header><button class=\"ds-label\">A2</button><button class=\"ds-slot\"><b>1</b><i class=\"ds-ic\"></i><span>`TouchMeNoT~</span></button><button class=\"ds-slot ds-empty\"><b>2</b><span>+ Add member</span></button><button class=\"ds-slot\"><b>3</b><i class=\"ds-ic\"></i><span>Sijeyyy</span><small class=\"ds-tag\">Alt</small></button></article>",
+      "css": ".ds-party { width: 260px; background: #fff; border: 1px solid #808080; border-radius: 12px; overflow: hidden; font: 14px/1.5 'Noto Sans', 'Noto Sans Thai', sans-serif; } .ds-party header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--zb); border-bottom: 1px solid #d9d9d9; } .ds-party h3 { font: 700 16px/1.2 'Noto Sans', 'Noto Sans Thai', sans-serif; margin: 0; } .ds-cnt { font-size: 13px; color: #565656; font-variant-numeric: tabular-nums; } .ds-part { color: #111; font-weight: 700; } .ds-label { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #d9d9d9; padding: 6px 12px; font: 600 15px/1.4 'Noto Sans', 'Noto Sans Thai', sans-serif; } .ds-slot { display: flex; align-items: center; gap: 6px; width: 100%; height: 36px; padding: 0 12px; background: none; border: 0; border-bottom: 1px solid #ececec; text-align: left; font: inherit; cursor: pointer; } .ds-slot:hover { background: #fff1e6; } .ds-slot b { width: 12px; text-align: right; font: 400 13px 'Noto Sans', 'Noto Sans Thai', sans-serif; color: #565656; } .ds-ic { width: 22px; height: 22px; border-radius: 50%; background: #c33; } .ds-empty { color: #565656; font-size: 13px; } .ds-tag { margin-left: auto; font: 600 11px/1 'Noto Sans', 'Noto Sans Thai', sans-serif; padding: 3px 4px; border: 1px solid #808080; border-radius: 4px; color: #565656; }"
+    },
+    {
+      "name": "Unassigned Panel",
+      "kind": "card",
+      "refersTo": "rail",
+      "description": "300px column beside the board when opened (default open at 1500px and wider); a drawer over the board below 1180px; Escape closes.",
+      "html": "<aside class=\"ds-rail\"><h2>Unassigned <span>5</span></h2><ul><li><b>#15</b> Perfume' <small>SUP</small></li></ul></aside>",
+      "css": ".ds-rail { width: 300px; padding: 16px 20px; background: #fff; border-left: 1px solid #d9d9d9; font: 13px/1.4 'Noto Sans', 'Noto Sans Thai', sans-serif; } .ds-rail h2 { font: 700 18px/1.2 'Noto Sans', 'Noto Sans Thai', sans-serif; margin: 0 0 8px; } .ds-rail h2 span { color: #a8440a; } .ds-rail ul { list-style: none; padding: 0; margin: 0; } .ds-rail li { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid #e9e9e9; } .ds-rail small { color: #565656; margin-left: auto; }"
+    },
+    {
+      "name": "Dialog Header with Class Tiles",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Picker: sticky header, labelled search (name, number or inheritance skill), rows with number, name, inheritance skill icons, status and 34px class tiles; Gold Ink star on preferred classes.",
+      "html": "<div class=\"ds-dlg\"><header><h2>Party 6 · slot 2</h2></header><div class=\"ds-tiles\"><button class=\"ds-job ds-on\"></button><button class=\"ds-job\"></button></div></div>",
+      "css": ".ds-dlg { width: 360px; border: 1px solid #111; background: #fff; box-shadow: 0 18px 50px rgba(0,0,0,.28); } .ds-dlg header { padding: 14px 18px; border-bottom: 1px solid #d9d9d9; } .ds-dlg h2 { font: 700 20px/1.2 'Noto Sans', 'Noto Sans Thai', sans-serif; margin: 0; } .ds-tiles { display: flex; gap: 4px; padding: 12px 18px; } .ds-job { width: 34px; height: 34px; background: #fff; border: 1px solid #d9d9d9; } .ds-on { box-shadow: inset 0 0 0 2px #f26a1b; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Square field with a visible label above it.",
+      "html": "<label class=\"ds-field\">In-game name<input value=\"Parkdont\"></label>",
+      "css": ".ds-field { display: grid; gap: 4px; font: 13px 'Noto Sans', 'Noto Sans Thai', sans-serif; color: #565656; } .ds-field input { padding: 8px 10px; border: 1px solid #808080; border-radius: 0; font: 14px 'Noto Sans', 'Noto Sans Thai', sans-serif; color: #111; } .ds-field input:focus-visible { outline: 2px solid #a8440a; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Roster Card",
+    "overview": "Each war board is a stack of zones, and each party is one white roster card: a header tinted with its zone's export colour, the party number on the left and the filled count (\"5 / 6\") on the right, the WoC assignment on its own line, then six numbered rows. An officer should find a party, read its assignment, see all six positions and spot an opening at a glance. Cards sit on light grey paper under a black top bar.\n\nOrange is the live colour: current tab, focus, hover, drop targets, and what changed since the last post. Gold is the publishing colour: the Review for Discord action, and the preferred-class stars and E/C markers in the picker and Members.\n\nThe exported party image is a separate surface with its own pastel look, copied from the guild's existing Discord images. The app's world never enters it.",
+    "keyCharacteristics": [
+      "Grey paper, white rounded party cards, black bar.",
+      "Zone heading with a 2px ink rule; card headers tinted with the zone colour.",
+      "Noto Sans and Noto Sans Thai throughout, sentence case, weights 400 to 700.",
+      "Orange owns live state; gold owns publishing and preference.",
+      "Flat surfaces; state shown inside the card (tint, inset bar, tags, strike-through), not lift."
+    ],
+    "rules": [
+      {
+        "name": "The Orange Is Live Rule",
+        "body": "Orange marks something happening now: where you are, what has focus, what changed since the last post, where a drag can land. It is never decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Gold Is Publishing Rule",
+        "body": "Gold appears on the Discord actions and on preference markers only.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Worlds Rule",
+        "body": "The export image's pastels may appear in the app on card headers and zone swatches. App orange, black and gold never enter the export.",
+        "section": "colors"
+      },
+      {
+        "name": "The Every Script Rule",
+        "body": "Any text that can hold a member name or an assignment uses the body stack, sentence case, no letter spacing; never shorten its fallbacks.",
+        "section": "typography"
+      },
+      {
+        "name": "The Loaded Weight Rule",
+        "body": "Never ask for a weight that is not loaded (above 700 for Noto), or Thai is faux-bolded.",
+        "section": "typography"
+      },
+      {
+        "name": "The Inset State Rule",
+        "body": "Slot state goes inside the card: Orange Wash for hover, a 3px inset orange bar for changed, an inset 2px ring for drag-over, tags for problems, strike-through for absent.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do give every party one card, with its number, count and (WoC) assignment always visible.",
+      "Do cap columns at the zone's perRow and drop columns before cutting names.",
+      "Do tag exceptions (Alt, Not listed, Twice, Absent) rather than marking the common case.",
+      "Do keep Noto at loaded weights (400, 600, 700), sentence case, zero letter spacing."
+    ],
+    "donts": [
+      "Don't use orange text below 18px; use Burnt Orange Ink, and not on the salmon zone tint.",
+      "Don't nest a button inside a slot button.",
+      "Don't bring orange, black, gold or app styling into the export sheet.",
+      "Don't set member names or assignments in Barlow Condensed or trim the body font fallbacks."
+    ]
+  }
+}

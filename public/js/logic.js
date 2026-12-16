@@ -1,0 +1,52 @@
+// Pure helpers with no imports, so tests/logic.test.mjs can run them in Node.
+
+// Loose name match for pasted lists and search: case, spaces and decoration ignored.
+// NFKC first so enclosed or full-width letters (ⓑ, Ｂ) count as plain ones.
+export const nameKey = (s) => String(s || '').normalize('NFKC').toLowerCase().replace(/[^0-9a-z฀-๿぀-鿿가-힯]/g, '');
+
+// Old party number -> new after zones change; a kept zone carries `_old` (its index in oldZones).
+// Parties cut off the end of a zone have no entry.
+export function partyMap(oldZones, zones) {
+  const start = []; let n = 0;
+  oldZones.forEach((z, i) => { start[i] = n; n += z.count; });
+  const map = {}; n = 0;
+  zones.forEach((z) => {
+    const o = oldZones[z._old];
+    if (o) for (let i = 0; i < Math.min(z.count, o.count); i++) map[start[z._old] + i + 1] = n + i + 1;
+    n += z.count;
+  });
+  return map;
+}
+
+const byKey = ([a], [c]) => { const [p, i] = a.split('_').map(Number); const [q, j] = c.split('_').map(Number); return p - q || i - j; };
+
+// What a Discord post showed, stored with lastPost so removals and label or mark edits count as changes too.
+export const snapshot = (b) => ({
+  slots: Object.fromEntries(Object.entries(b.slots || {}).map(([k, s]) => [k, `${s.no}|${s.job}`])),
+  labels: { ...b.labels }, noMark: { ...b.noMark },
+});
+
+// Slot keys and party numbers that differ from the last post. Posts made before snapshots existed fall back to slot timestamps.
+export function changes(b) {
+  const snap = b.lastPost?.snap;
+  if (!snap) return { keys: new Set(Object.keys(b.slots || {}).filter((k) => b.slots[k].t > (b.lastPost?.at || 0))), parties: new Set() };
+  const cur = snapshot(b); const keys = new Set(); const parties = new Set();
+  const diff = (a = {}, c = {}, out) => { for (const k of new Set([...Object.keys(a), ...Object.keys(c)])) if ((a[k] || '') !== (c[k] || '')) out.add(k); };
+  diff(cur.slots, snap.slots, keys); diff(cur.labels, snap.labels, parties); diff(cur.noMark, snap.noMark, parties);
+  return { keys, parties };
+}
+
+// Problems to fix before posting, one line each, in party order.
+export function issues(b, members, war) {
+  const out = []; const seen = {}; const absent = new Set(b.absent || []);
+  for (const [k, s] of Object.entries(b.slots || {}).sort(byKey)) {
+    const [p, i] = k.split('_'); const at = `Party ${p} slot ${i}`; const m = members[s.no]; const who = m?.ign || `#${s.no}`;
+    if (!m) out.push(`${at}: #${s.no} is no longer in Members.`);
+    else if (!s.job) out.push(`${at}: ${who} has no class picked.`);
+    else if (!(m.jobs || []).includes(s.job)) out.push(`${at}: ${who} does not list ${s.job} as a class.`);
+    if (war === 'woc' && /^M/i.test(s.no)) out.push(`${at}: ${who} is a mercenary and cannot join WoC.`);
+    if (absent.has(s.no)) out.push(`${at}: ${who} is marked absent.`);
+    if (seen[s.no]) out.push(`${at}: ${who} is also in ${seen[s.no]}.`); else seen[s.no] = at;
+  }
+  return out;
+}

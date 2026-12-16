@@ -1,0 +1,28 @@
+/* Party image for Discord. Reproduces C:\Download\WoE_/WoC_2026-12-16_16.29.png; sizes are px of the 2296-wide reference. */
+#xp-host { position: fixed; left: -100000px; top: 0; pointer-events: none; }
+.xp {
+  box-sizing: border-box; background: #fff; color: #000; padding: 70px 97px 95px;
+  font-family: 'Noto Sans', 'Noto Sans Thai', 'Noto Sans JP', 'Noto Sans KR', 'Noto Sans Symbols', 'Noto Sans Symbols 2',
+    'Noto Sans Math', 'Noto Sans Armenian', 'Noto Sans Arabic', 'Noto Serif Tibetan', sans-serif;
+}
+.xp * { box-sizing: border-box; margin: 0; }
+.xp h1 { font-size: 48px; font-weight: 700; line-height: 80px; text-align: center; margin-bottom: 26px; }
+.xz { padding: 7px 0 48px; margin-bottom: 55px; }
+.xz h2 { font-size: 28px; font-weight: 700; line-height: 44px; text-align: center; margin-bottom: 11px; }
+.xg { display: flex; flex-wrap: wrap; gap: 20px 42px; margin: 0 auto; position: relative; left: 38px; }
+.xb { width: 355px; background: #fff; border: 3px solid var(--b); padding: 1px 9px 22px 28px; }
+.xb h3, .xb h4 { font-size: 18px; font-weight: 700; text-align: center; line-height: 28px; padding-right: 19px; }
+.xb h4 { line-height: 33px; min-height: 33px; }
+.xb ol { list-style: none; padding: 14px 0 0; }
+.xb li { display: flex; align-items: center; height: 36px; font-size: 19px; white-space: nowrap; }
+.xb li b { font-size: 17px; font-weight: 700; width: 31px; flex: none; }
+.xi { width: 34px; height: 34px; flex: none; margin-right: 12px; }
+.xb li span { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.xa { width: 34px; height: 34px; flex: none; margin-left: 6px; }
+/* WoC sheet spacing differs from WoE in the reference: more air round the boxes, tighter between zones. */
+.xp.woc { padding-top: 89px; }
+.xp.woc h1 { margin-bottom: 20px; }
+.xp.woc .xz { padding: 20px 0 23px; margin-bottom: 23px; }
+.xp.woc .xz h2 { margin-bottom: 49px; }
+.xp.woc .xg { row-gap: 78px; left: 18px; }
+.xp .xz:last-child { margin-bottom: 0; }

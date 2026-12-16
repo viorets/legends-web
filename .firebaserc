@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "demo-legends",
+    "live": "legends-guild-party"
+  }
+}

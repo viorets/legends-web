@@ -1,0 +1,56 @@
+# LEGENDS
+
+Party planner for the LEGENDS guild: members and their classes, WoE/WoC boards, a 2K party image posted to Discord.
+Static site (no build step) on Firebase Hosting + Firestore + Google sign-in, Spark plan.
+
+## Run locally
+
+Needs Node 20+ and Java 21 (for the emulators).
+
+```
+npm install
+npm run dev            # emulators: http://127.0.0.1:5000
+npm run test:rules     # Firestore rules tests
+```
+
+Locally the app talks to the emulators with the `demo-legends` project, so nothing touches real data.
+
+## Data
+
+- `members/{no}`: `1`–`100` Thai, `101`+ English, `M1`… mercenaries (never on WoC). `inherit` lists inheritance skills as `"White Barrier II"` (or no tier when unknown); `inheritNote` keeps form text that matched no skill.
+- `boards/woe`, `boards/woc`: zones, labels, `slots` (`"<party>_<slot>": {no, job}`, one field per slot so two officers never overwrite each other), `absent`, `lastPost`.
+- `pictures/{no}_{class}_{kind}`: 240 px WebP thumbnail (about 10 KB), the only thing the member dialog loads.
+  `pictureFull/{same id}`: the full WebP under 700 KB, fetched only when a picture is opened. (Spark has no Cloud Storage.)
+- `users/{email}`: `{username, role}`. `minimint4321@gmail.com` is always admin (see `firestore.rules`).
+- `config/discord`: webhook URL.
+- `config/classes`: `{list: [{name, icon?}]}`, edited in Admin → Classes. Without it the 25 built-in classes in `js/data.js` apply;
+  `icon` is a 64 px data URL for classes added in Admin, built-ins use `public/icons/`.
+
+Seed from the Google Sheets: download "[ROM] LEGENDS Party" and "LEGENDS Class Update Form (Responses)" as .xlsx, then
+`python -I tools/sheet_to_seed.py party.xlsx form.xlsx` and upload `tools/out/seed.json` in Admin → Data.
+Inheritance skills and their icons come from romhb.de/inheritance: `python tools/fetch_skills.py` rewrites `public/js/skills.js` and `public/icons/skills/`. Rerun it when the game adds skills.
+
+## Party image
+
+`public/js/export.js` + `public/css/export.css` redraw the reference sheets (`WoE_/WoC_2026-12-16_16.29.png`) at 2560 px wide.
+Fonts are Google's Noto families, fetched as a subset of only the characters on the sheet. If Discord refuses the post,
+the PNG is downloaded and copied so it can be posted by hand.
+
+## Bot access (latest party image)
+
+An admin creates a bot key in Admin → Bot access. From then on, every time an officer downloads, copies or posts a party
+image, the app also saves that PNG to `botExports/{key}_{woe|woc}` (metadata: `parts`, `fileName`, `bytes`, `at`) plus
+`botExports/{key}_{war}_{0..parts-1}` (`data`: base64 slices, under Firestore's 1 MiB doc limit). Anyone with the key can
+`get` those docs with the public web API key and no login; nobody can list them, and nothing else in the database is readable.
+Replacing the key deletes the old copies. Reference client: `python tools/fetch_party.py <key> woe out.png`.
+Poll `{key}_woe` (one read) and fetch the parts only when `at` changes: the Spark plan allows 50,000 reads a day.
+
+## Deploy
+
+GitHub Actions (`.github/workflows/deploy.yml`): rules tests on every push; `test` branch → preview channel, `main` → live.
+Repository settings need variable `FIREBASE_PROJECT` (`legends-guild-party`) and secret `FIREBASE_SERVICE_ACCOUNT` (service-account JSON).
+By hand: `npx firebase deploy --only hosting,firestore:rules --project live` (`.firebaserc` alias), or a test link with
+`npx firebase hosting:channel:deploy test --expires 7d --project live`.
+
+Firebase project `legends-guild-party` (Spark), Firestore in `asia-southeast1`. Members is the master list: board names
+not found in Members are skipped by the seed.
