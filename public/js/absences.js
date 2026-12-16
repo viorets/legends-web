@@ -24,16 +24,17 @@ async function load(m) {
   records = (await getDocs(q)).docs.map((d) => d.data());
 }
 
-function schedule(r, war) {
-  const missing = r[war].days.filter((d) => !r[war].recorded.includes(d) && d <= today());
-  return `<span><b>${WAR[war][0]}</b> ${WAR[war][1]} ${r[war].days.map(day).join(', ')}${missing.length ? ` (no list kept for ${missing.map(day).join(', ')})` : ''}</span>`;
+// Column heading above that war's field; today's war is not "missing" yet, LEAVE BOT posts at 17:00.
+function heading(r, war) {
+  const missing = r[war].days.filter((d) => !r[war].recorded.includes(d) && d < today());
+  return `<div class="h"><b>${WAR[war][0]}</b><small>${WAR[war][1]} ${r[war].days.map(day).join(', ')}${missing.length ? `<br>No list kept for ${missing.map(day).join(', ')}` : ''}</small></div>`;
 }
 
 function list() {
   const r = absenceReport(records, S.members, month);
-  // One field per war: label, dates, and that war's count; red when that war alone is over 1.
-  const wars = (x, w) => `<span class="d${x[w].length > 1 ? ' many' : ''}"><i>${WAR[w][0]}</i><span>${x[w].map(day).join(' · ') || '–'}</span><b>${x[w].length}</b></span>`;
-  return `<p class="ar-days">${schedule(r, 'woe')}${schedule(r, 'woc')}</p>
+  // One field per war: dates and that war's count; red when that war alone is over 1.
+  const wars = (x, w) => `<span class="d${x[w].length > 1 ? ' many' : ''}"><span>${x[w].map(day).join(' · ') || '–'}</span><b>${x[w].length}</b></span>`;
+  return `<div class="ar-head"><span></span>${heading(r, 'woe')}${heading(r, 'woc')}</div>
     <ol>${r.rows.map((x) => `<li class="${x.woe.length > 1 || x.woc.length > 1 ? 'many' : ''}"><span class="n">#${esc(x.no)}</span><span class="nm">${esc(x.name)}</span>
       ${wars(x, 'woe')}${wars(x, 'woc')}</li>`).join('')
       || `<li class="none">${r.woe.recorded.length || r.woc.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</li>`}</ol>`;
