@@ -15,10 +15,12 @@ const ok = (c, m) => { console.log(c ? 'PASS' : 'FAIL', m); if (!c) process.exit
   await page.goto('http://127.0.0.1:5000/#/absences'); await page.waitForSelector('#ar-add');
   const date = await page.$eval('#ar-add select[name=date]', (s) => s.value);
   const no = await page.$eval('#ar-add select[name=no] option:nth-child(5)', (o) => o.value);
+  const woeOf = () => page.$$eval('.ar li', (l, no) => l.find((x) => x.querySelector('.n')?.textContent === `#${no}`)?.querySelector('.d span')?.textContent || '', no);
+  const before = await woeOf();
   await page.selectOption('#ar-add select[name=no]', no); await page.fill('#ar-add input[name=note]', 'did not show up, no message');
   await page.click('#ar-add button'); await page.waitForSelector('.ar-log td', { timeout: 5000 }).catch(() => {});
-  ok(await page.$$eval('.ar li .n', (n, no) => n.some((x) => x.textContent === `#${no}`), no), `report lists #${no} for WoE ${date}`);
-  ok(/did not show up/.test(await page.textContent('.ar-notes')), 'note shows on the report (and so in its PNG)');
+  ok((await woeOf()).includes(String(+date.slice(8))), `report counts #${no} for WoE ${date}: ${await woeOf()}`);
+  ok(!/did not show up/.test(await page.textContent('#ar')), 'note is not on the report (nor its PNG)');
   ok(/did not show up/.test(await page.textContent('.ar-log')) && /admin|mint/i.test(await page.textContent('.ar-log tbody')), 'log shows the note and who added it: ' + (await page.textContent('.ar-log tbody tr')).replace(/\s+/g, ' '));
   await page.screenshot({ path: TMP + 'shots/hand-absence.png', fullPage: true });
   // A board change on the same war date must keep the hand-added entry (setAbsent merges).
@@ -31,7 +33,8 @@ const ok = (c, m) => { console.log(c ? 'PASS' : 'FAIL', m); if (!c) process.exit
   } else console.log('SKIP board merge check: today is not a WoE day');
   await page.goto('http://127.0.0.1:5000/#/absences'); await page.waitForSelector('[data-unhand]');
   await page.click('[data-unhand]'); await page.waitForTimeout(1200);
-  ok(!(await page.$('.ar-notes')) && !(await page.$('[data-unhand]')), 'Remove takes it off the report and the log');
+  const after = await woeOf(); const logLeft = !!(await page.$('[data-unhand]'));
+  ok(after === before && !logLeft, `Remove takes it off the report and the log (WoE dates before "${before}", after "${after}")`);
   ok(!errors.length, 'console: no errors ' + errors.join(' | '));
   await b.close();
 })();

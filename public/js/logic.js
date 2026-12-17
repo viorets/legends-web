@@ -86,7 +86,7 @@ export function absenceReport(records, members, month) {
   const list = Object.values(rows);
   list.forEach((x) => { x.woe.sort(); x.woc.sort(); x.total = total(x); });
   const war = (w) => ({ days: warDays(month, w), recorded: recs.filter((r) => r.war === w).map((r) => r.date).sort() });
-  // Added by hand, oldest war first: shown as notes on the report and as the log on the Absences page.
+  // Added by hand, oldest war first: the log on the Absences page (notes are not on the report).
   const hand = [];
   recs.forEach((r) => Object.keys(r.manual || {}).forEach((no) => {
     const h = r.manual[no];

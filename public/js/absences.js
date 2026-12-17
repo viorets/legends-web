@@ -41,12 +41,6 @@ async function addHand(war, date, no, note) {
 }
 const fmtAt = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-// Notes on the report (and its PNG): who was added by hand, on which war, and why.
-function notes(r) {
-  return r.hand.length ? `<section class="ar-notes"><h2>Added by hand</h2><ul>${r.hand.map((h) => `<li><b>${WAR[h.war][0]} ${day(h.date)}</b>
-    <span>#${esc(h.no)} ${esc(h.name)}</span><span class="nt">${esc(h.note) || '–'}</span></li>`).join('')}</ul></section>` : '';
-}
-
 function list() {
   const r = absenceReport(records, S.members, month);
   // One field per war: dates and that war's count; red when that war alone is over 1.
@@ -54,14 +48,14 @@ function list() {
   return `<div class="ar-head"><span></span>${heading(r, 'woe')}${heading(r, 'woc')}</div>
     <ol>${r.rows.map((x) => `<li class="${x.woe.length > 1 || x.woc.length > 1 ? 'many' : ''}"><span class="n">#${esc(x.no)}</span><span class="nm">${esc(x.name)}</span>
       ${wars(x, 'woe')}${wars(x, 'woc')}</li>`).join('')
-      || `<li class="none">${r.woe.recorded.length || r.woc.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</li>`}</ol>${notes(r)}`;
+      || `<li class="none">${r.woe.recorded.length || r.woc.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</li>`}</ol>`;
 }
 
 // Form and log, outside the poster so they never appear in the PNG.
 function handForm() {
   const members = Object.entries(S.members).filter(([, m]) => m.active !== false).sort(([a], [b]) => sortNo(a, b));
   return `<form class="ar-add" id="ar-add"><h2>Add an absence by hand</h2>
-    <p class="hint">For someone who missed a war without telling the LEAVE BOT. It counts in this report and the monthly email, with your note.</p>
+    <p class="hint">For someone who missed a war without telling the LEAVE BOT. It counts in this report and the monthly email; the note shows only in the log below.</p>
     <div class="row"><label>War<select name="war"><option value="woe">WoE (Thursday)</option><option value="woc">WoC (Sunday)</option></select></label>
       <label>Date<select name="date" required></select></label>
       <label>Member<select name="no" required><option value="">Choose…</option>${members.map(([no, m]) => `<option value="${esc(no)}">#${esc(no)} ${esc(m.ign)}</option>`).join('')}</select></label>
