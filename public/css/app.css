@@ -45,10 +45,18 @@ code { font-size: 12px; background: var(--paper); padding: 1px 4px; }
 .tabs a { font: 600 14px/1 var(--body); padding: 10px 14px; color: #fff; text-decoration: none; white-space: nowrap; }
 .tabs a:hover { background: rgba(0, 0, 0, .25); }
 .tabs a[aria-current] { background: rgba(0, 0, 0, .5); box-shadow: inset 0 -3px 0 #ffb547; }
+/* Statistics drop-down: the button looks like a tab; its menu is a dark plate under it (fixed, placed by app.js). */
+.tabd { display: inline-flex; align-items: center; gap: 6px; font: 600 14px/1 var(--body); padding: 10px 14px; color: #fff; background: none; border: 0; white-space: nowrap; }
+.tabd:hover, .tabd[aria-expanded=true] { background: rgba(0, 0, 0, .25); }
+.tabd.current { background: rgba(0, 0, 0, .5); box-shadow: inset 0 -3px 0 #ffb547; }
+.tabd[aria-expanded=true] svg { transform: rotate(180deg); }
+.tabmenu { position: fixed; z-index: 40; display: flex; flex-direction: column; min-width: 140px; padding: 4px; background: var(--ink); border: 1px solid #333; box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
+.tabs .tabmenu a { padding: 10px 14px; }
+.tabs .tabmenu a[aria-current] { box-shadow: inset 3px 0 0 #ffb547; }
 /* Admin → Look. Black bar: plain ink; tab plates turn light so they still show. Pure white wordmark: no gradient fill. */
 [data-bar=black] .top, [data-bar=black] .gate { background: var(--ink); }
-[data-bar=black] .tabs a:hover { background: rgba(255, 255, 255, .1); }
-[data-bar=black] .tabs a[aria-current] { background: rgba(255, 255, 255, .14); }
+[data-bar=black] .tabs a:hover, [data-bar=black] .tabd:hover { background: rgba(255, 255, 255, .1); }
+[data-bar=black] .tabs a[aria-current], [data-bar=black] .tabd.current { background: rgba(255, 255, 255, .14); }
 [data-wm=white] .wm, [data-wm=white] .gate h1 { background: none; color: #fff; }
 .acts, .topaction { display: flex; align-items: center; gap: 16px; }
 .menu-btn { display: none; align-items: center; background: rgba(0, 0, 0, .35); color: #fff; border: 1px solid rgba(255, 255, 255, .7); padding: 8px 12px; font: 600 14px/1 var(--body); }
@@ -369,7 +377,7 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 
 /* Touch screens get 44px targets; mouse desktops keep the dense album layout. */
 @media (pointer: coarse) {
-  .btn, .slot, .mrow, .tabs a, .link, .party .label, .menu-btn, .zjump button, .zedit .menu button { min-height: 44px; }
+  .btn, .slot, .mrow, .tabs a, .tabd, .link, .party .label, .menu-btn, .zjump button, .zedit .menu button { min-height: 44px; }
   .slot { height: 44px; }
   .x, .job, .party .mk { min-width: 44px; min-height: 44px; }
   .link, .tabs a { display: inline-flex; align-items: center; }
@@ -386,14 +394,14 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 }
 @media (max-width: 900px) { .zjump { display: flex; } }
 /* The header holds tabs, two board actions and the account only above 960px; below, the last two fold into Menu. */
-@media (max-width: 1100px) { /* five tabs plus the board buttons need about 1090px */
+@media (max-width: 1199px) { /* six tabs plus the board buttons need about 1190px */
   .top { gap: 8px; padding: 0 10px; }
   .top .sp { display: none; }
   .brand { flex: none; }
   .brand img { width: 54px; height: 54px; }
   .wm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* still names the link */
   .tabs { flex: 1; min-width: 0; overflow-x: auto; }
-  .tabs a { padding: 10px 8px; }
+  .tabs a, .tabd { padding: 10px 8px; }
   .menu-btn { display: inline-flex; flex: none; }
   .tabs[hidden] ~ .menu-btn { display: none; }
   .acts { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-wrap: wrap; gap: 10px; padding: 12px; background: var(--ink); border-top: 1px solid #333; }
@@ -437,3 +445,33 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 .btn.okb { background: var(--ok); border-color: var(--ok); color: #fff; }
 .donenote { color: var(--ok); font-weight: 700; font-size: 13px; }
 .locknote { margin: 4px 0 8px; padding: 8px 12px; border-left: 4px solid var(--ok); background: #e9f4ec; font-size: 13px; font-weight: 600; }
+
+/* Statistics: WoE / WoC sub tabs, the uploaded CSV checked row by row, then the saved result as a sortable sheet. */
+.stats { padding: 20px 24px 40px; }
+.stats .bar label:not(.btn) { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.stats .bar select { padding: 7px 8px; border: 1px solid var(--line-2); background: var(--card); }
+.stats > .hint { margin: 4px 0 14px; }
+.upl:focus-within { outline: 2px solid var(--orange-ink); outline-offset: 2px; }
+.st-draft h2 { font: 700 18px/1.2 var(--body); }
+.st-draft > .hint { margin: 2px 0 10px; }
+.st-table td.n, .st-table th.n { text-align: right; }
+.st-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-table td.ign small { border: 0; padding: 0; }
+.st-table tr.nomem td { background: #fff7f2; }
+.st-table .pick { display: flex; align-items: center; gap: 6px; }
+.st-table .pick select { padding: 4px 6px; border: 1px solid var(--line-2); background: var(--card); max-width: 170px; }
+.sj { width: 28px; height: 28px; flex: none; }
+.sj.none { display: inline-grid; place-items: center; border: 1px dashed var(--line-2); color: var(--muted); font-weight: 700; }
+.guess { font-size: 11px; font-weight: 700; color: var(--orange-ink); border: 1px solid currentColor; padding: 0 4px; text-transform: uppercase; }
+.sorth { background: none; border: 0; padding: 0; font: inherit; color: inherit; white-space: nowrap; }
+.sorth:hover { color: var(--ink); }
+th[aria-sort=ascending] .sorth, th[aria-sort=descending] .sorth { color: var(--ink); }
+.st-sheet { background: var(--card); border-top: 6px solid var(--ink); overflow: auto; }
+.st-sheet header { display: flex; align-items: center; gap: 16px; padding: 16px 18px 10px; }
+.st-sheet header img { width: 72px; height: 72px; }
+.st-t { font: italic 900 28px/1.1 'Montserrat', var(--body); }
+.st-t span { color: var(--orange-ink); }
+.st-k { color: var(--muted); font-weight: 600; margin-top: 4px; }
+.st-sheet thead th { position: static; }
+.st-sheet.drawing .arr { display: none; }
+@media (max-width: 720px) { .stats { padding: 14px 12px; } }

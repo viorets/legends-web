@@ -1,6 +1,6 @@
 import { db, doc, updateDoc, writeBatch, TEST } from './firebase.js';
 import { S, CLOSE, esc, icon, parties, toast, nextWar, stillNeeded } from './data.js';
-import { snapshot, issues } from './logic.js';
+import { snapshot, issues, isoDate } from './logic.js';
 
 const WAR = { woe: 'WoE', woc: 'WoC' };
 const CANVAS = 2296; // the reference WoE image width; every size in css/export.css is measured against it
@@ -115,6 +115,10 @@ export async function confirmBoard(war) {
   const batch = writeBatch(db);
   putChunks(batch, 'confirmed', war, await toB64(blob), { war, fileName: name, bytes: blob.size, t, by });
   batch.update(doc(db, 'boards', war), { done: { by, t } });
+  // Who played which class on this war date, for the Statistics page to read when the result CSV is uploaded.
+  const date = isoDate(nextWar(war));
+  const jobs = Object.fromEntries(Object.values(S.boards[war].slots || {}).filter((s) => s.no && s.job).map((s) => [s.no, s.job]));
+  batch.set(doc(db, 'lineups', `${war}_${date}`), { war, date, jobs, t, by });
   await batch.commit();
   if (!TEST && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) fetch(DRIVE_HOOK, { mode: 'no-cors' }).catch(() => {}); // not from local tests or the test site
 }

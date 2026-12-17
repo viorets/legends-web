@@ -140,3 +140,86 @@ export function memberMatch(F, m, job) {
     && (!F.skills.length || (m.inherit || []).some((s) => F.skills.includes(s.replace(/ (I|II)$/, ''))))
     && (!F.types.length || F.types.includes(m.type || ''));
 }
+
+// War statistics: the game's result CSV, named woe_YYYY-MM-DD.csv or woc_YYYY-MM-DD.csv (the war and its date).
+// WoE and WoC files have different columns (WoE: Kill, Assist, Death, ...; WoC: Kill, Death, Shards acquired, ...), so the
+// columns are whatever the file's header lists after Rank and Player name.
+
+/** War and date from a stats file name, or null when the name does not follow the pattern. */
+export function statsFileInfo(fileName) {
+  const m = String(fileName || '').replace(/^.*[\\/]/, '').match(/^(woe|woc)[ _-]?(\d{4})-(\d{2})-(\d{2})\b/i);
+  if (!m) return null;
+  const [, war, y, mo, d] = m; const dt = new Date(+y, mo - 1, +d);
+  if (dt.getMonth() !== mo - 1 || dt.getDate() !== +d) return null;
+  return { war: war.toLowerCase(), date: `${y}-${mo}-${d}` };
+}
+
+/** The war day (Thursday for WoE, Sunday for WoC) on or before an ISO date: a result saved the morning after still
+ *  belongs to the night before's war, e.g. woc_2026-12-14 (Monday) -> Sunday 2026-12-13. */
+export function warDayOf(war, iso) {
+  const [y, m, d] = iso.split('-').map(Number); const dt = new Date(y, m - 1, d); const want = war === 'woe' ? 4 : 0;
+  dt.setDate(dt.getDate() - ((dt.getDay() - want + 7) % 7));
+  return isoDate(dt);
+}
+
+function csvRows(text) {
+  const rows = []; let row = []; let f = ''; let q = false;
+  const s = String(text).replace(/^\uFEFF/, '');
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) {
+      if (c === '"' && s[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c;
+    } else if (c === '"' && f === '') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && s[i + 1] === '\n') i++;
+      row.push(f); f = ''; if (row.some((x) => x.trim())) rows.push(row); row = [];
+    } else f += c;
+  }
+  row.push(f); if (row.some((x) => x.trim())) rows.push(row);
+  return rows;
+}
+
+/** Columns and rows of a stats CSV. Player name is the key: a name seen twice keeps its first row and is listed in
+ *  `dupes`. Each row: {rank, name, v: {colKey: number or null when the cell is empty}}. */
+export function parseStatsCsv(text) {
+  const [head = [], ...body] = csvRows(text);
+  const key = (h) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const keys = head.map(key);
+  const nameAt = ['playername', 'player', 'name'].map((k) => keys.indexOf(k)).find((i) => i >= 0);
+  if (nameAt === undefined) return { cols: [], rows: [], dupes: [], missing: ['Player name'] };
+  const rankAt = keys.indexOf('rank');
+  const cols = head.map((h, i) => ({ key: keys[i], label: h.trim(), i })).filter((c) => c.i !== nameAt && c.i !== rankAt && c.key);
+  const num = (v) => {
+    const t = String(v ?? '').replace(/[,\s]/g, ''); if (!t) return null;
+    const n = Number(t); return Number.isFinite(n) ? n : null;
+  };
+  const rows = []; const seen = new Set(); const dupes = [];
+  body.forEach((r, i) => {
+    const name = (r[nameAt] || '').trim();
+    if (!name) return;
+    if (seen.has(name)) { dupes.push(name); return; }
+    seen.add(name);
+    rows.push({ rank: (rankAt >= 0 && num(r[rankAt])) || i + 1, name, v: Object.fromEntries(cols.map((c) => [c.key, num(r[c.i])])) });
+  });
+  return { cols: cols.map(({ key: k, label }) => ({ key: k, label })), rows, dupes, missing: [] };
+}
+
+/** Classes played in the war on `warDay`, read from the party board when no lineup was saved for that war:
+ *  the board while it is confirmed (locked) for that war, else the last image posted to Discord for that war, else the
+ *  board itself when that war is the coming one. "For that war" = confirmed or posted (Bangkok day) after the previous
+ *  war day and on or before this one. Returns {jobs: {no: class}, from} or null when the board no longer holds that war. */
+export function boardJobs(board, war, warDay, now = new Date()) {
+  if (!board) return null;
+  const [y, m, d] = warDay.split('-').map(Number); const prev = isoDate(new Date(y, m - 1, d - 7));
+  const forWar = (t) => { if (!t) return false; const day = isoDate(bangkokToday(new Date(t))); return day > prev && day <= warDay; };
+  const slots = () => Object.fromEntries(Object.values(board.slots || {}).filter((s) => s && s.no && s.job).map((s) => [s.no, s.job]));
+  if (board.done && forWar(board.done.t)) return { jobs: slots(), from: 'confirmed board' };
+  if (board.lastPost?.snap?.slots && forWar(board.lastPost.at)) {
+    const jobs = {};
+    for (const v of Object.values(board.lastPost.snap.slots)) { const [no, job] = String(v).split('|'); if (no && job) jobs[no] = job; }
+    return { jobs, from: 'image posted to Discord' };
+  }
+  if (warDay === isoDate(nextWar(war, now))) return { jobs: slots(), from: 'party board' };
+  return null;
+}

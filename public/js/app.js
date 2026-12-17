@@ -5,6 +5,7 @@ import { renderBoard } from './board.js';
 import { renderMembers } from './members.js';
 import { renderAdmin } from './admin.js';
 import { renderAbsences } from './absences.js';
+import { renderStats } from './stats.js';
 
 const view = document.getElementById('view');
 const BOOTSTRAP_ADMIN = 'minimint4321@gmail.com'; // mirrors firestore.rules
@@ -12,13 +13,16 @@ let unsubs = [];
 
 function route() {
   const r = location.hash.replace('#/', '') || 'woe';
-  document.querySelectorAll('.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.hash === `#/${r}`));
-  document.title = `${{ woe: 'WoE', woc: 'WoC', members: 'Members', absences: 'Absences', admin: 'Admin' }[r] || 'WoE'} · LEGENDS`;
+  const [page, sub] = r.split('/'); // stats/woe, stats/woc
+  document.querySelectorAll('.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.hash === `#/${page}` || a.hash === `#/${r}`));
+  document.getElementById('stats-btn').classList.toggle('current', page === 'stats');
+  document.title = `${{ woe: 'WoE', woc: 'WoC', members: 'Members', absences: 'Absences', stats: 'Statistics', admin: 'Admin' }[page] || 'WoE'} · LEGENDS`;
   if (!S.me) return;
   if (r !== 'woe' && r !== 'woc') document.getElementById('topaction').innerHTML = '';
   if (r === 'woe' || r === 'woc') S.boards[r] ? renderBoard(view, r) : (view.innerHTML = '<p class="loading">Loading board…</p>');
   else if (r === 'members') S.membersReady ? renderMembers(view) : (view.innerHTML = '<p class="loading">Loading members…</p>');
   else if (r === 'absences') renderAbsences(view);
+  else if (page === 'stats') sub === 'woe' || sub === 'woc' ? renderStats(view, sub) : location.replace('#/stats/woe');
   else if (r === 'admin' && S.me.role === 'admin') renderAdmin(view);
   else location.hash = '#/woe';
 }
@@ -103,3 +107,25 @@ top.addEventListener('keydown', (e) => { if (e.key === 'Escape' && top.classList
 
 // A dialog belongs to the page it was opened on; leaving the page closes it.
 addEventListener('hashchange', () => { setMenu(false); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); route(); view.focus({ preventScroll: true }); });
+
+// Statistics drop-down in the top bar: WoE and WoC. Fixed position, so the scrolling tab strip on narrow screens never clips it.
+const sBtn = document.getElementById('stats-btn'); const sMenu = document.getElementById('stats-menu');
+const setDrop = (open, focus) => {
+  sMenu.hidden = !open; sBtn.setAttribute('aria-expanded', open);
+  if (open) {
+    const r = sBtn.getBoundingClientRect();
+    Object.assign(sMenu.style, { top: `${r.bottom}px`, left: `${Math.min(r.left, innerWidth - sMenu.offsetWidth - 8)}px` });
+    if (focus) sMenu.querySelector('a').focus();
+  }
+};
+sBtn.onclick = (e) => setDrop(sMenu.hidden, e.detail === 0); // keyboard opens with focus on the first item
+sBtn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setDrop(true, true); } });
+sMenu.addEventListener('keydown', (e) => {
+  const items = [...sMenu.querySelectorAll('a')]; const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+  if (e.key === 'Escape') { e.stopPropagation(); setDrop(false); sBtn.focus(); }
+});
+sMenu.addEventListener('click', () => setDrop(false));
+document.addEventListener('click', (e) => { if (!sMenu.hidden && !e.target.closest('.tabdrop')) setDrop(false); });
+addEventListener('resize', () => setDrop(false));
+document.querySelector('.tabs').addEventListener('scroll', () => setDrop(false));

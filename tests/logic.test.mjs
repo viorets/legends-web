@@ -135,3 +135,44 @@ test('absenceReport counts hand-added absences once, with their notes', () => {
   assert.deepEqual(row('9').woe, ['2026-12-03', '2026-12-10']); assert.equal(row('9').name, 'Nine');
   assert.deepEqual(r.hand.map((h) => `${h.date} #${h.no} ${h.note}`), ['2026-12-03 #5 also on list', '2026-12-03 #9 no show, no message', '2026-12-10 #9 again']);
 });
+
+test('stats file names give the war and date; the CSV is keyed by player name, columns come from its header', async () => {
+  const { statsFileInfo, parseStatsCsv, warDayOf } = await import('../public/js/logic.js');
+  assert.deepEqual(statsFileInfo('woe_2026-12-17.csv'), { war: 'woe', date: '2026-12-17' });
+  assert.deepEqual(statsFileInfo('C:\\Download\\WOC_2026-12-20 (1).csv'), { war: 'woc', date: '2026-12-20' });
+  assert.equal(statsFileInfo('woe_2026-02-30.csv'), null);
+  assert.equal(statsFileInfo('stats_2026-12-17.csv'), null);
+  // A file dated the morning after belongs to the war the night before.
+  assert.equal(warDayOf('woc', '2026-12-14'), '2026-12-13'); assert.equal(warDayOf('woc', '2026-12-13'), '2026-12-13');
+  assert.equal(warDayOf('woe', '2026-12-17'), '2026-12-17'); assert.equal(warDayOf('woe', '2026-12-18'), '2026-12-17');
+  const woe = '\uFEFFRank,Player name,Kill,Assist,Death,Resurrect,Expel,Damage\r\n1,F.TOTTI,216,351,12,1,0,4940505567\r\n'
+    + '2,"Ms.Nyx ♡, x",30,280,25,1,0,562572060\r\n3,F.TOTTI,1,1,1,1,1,1\r\n\r\n';
+  const r = parseStatsCsv(woe);
+  assert.deepEqual(r.missing, []); assert.deepEqual(r.dupes, ['F.TOTTI']);
+  assert.deepEqual(r.cols.map((c) => c.label), ['Kill', 'Assist', 'Death', 'Resurrect', 'Expel', 'Damage']);
+  assert.deepEqual(r.rows[0], { rank: 1, name: 'F.TOTTI', v: { kill: 216, assist: 351, death: 12, resurrect: 1, expel: 0, damage: 4940505567 } });
+  assert.equal(r.rows[1].name, 'Ms.Nyx ♡, x'); assert.equal(r.rows.length, 2);
+  const woc = parseStatsCsv('Rank,Player name,Kill,Death,Shards acquired,Capture time,Healing,Resurrect,Emperium Dmg\n28,OoKabukioO,9,,0,37,17992338,2,0\n');
+  assert.deepEqual(woc.cols.map((c) => c.key), ['kill', 'death', 'shardsacquired', 'capturetime', 'healing', 'resurrect', 'emperiumdmg']);
+  assert.deepEqual(woc.rows[0], { rank: 28, name: 'OoKabukioO', v: { kill: 9, death: null, shardsacquired: 0, capturetime: 37, healing: 17992338, resurrect: 2, emperiumdmg: 0 } });
+  assert.deepEqual(parseStatsCsv('Rank,Kill\n1,2').missing, ['Player name']);
+});
+
+test('boardJobs reads a war\'s classes from the board only while the board still holds that war', async () => {
+  const { boardJobs } = await import('../public/js/logic.js');
+  const at = (iso, h = 12) => new Date(`${iso}T${String(h).padStart(2, '0')}:00:00+07:00`).getTime();
+  const slots = { '1_1': { no: '1', job: 'Saint' }, '1_2': { no: '2', job: 'Kafra' } };
+  const fri = new Date(at('2026-12-18'));
+  // Confirmed on war day, still locked the day after: that war's party.
+  assert.deepEqual(boardJobs({ slots, done: { t: at('2026-12-17', 18) } }, 'woe', '2026-12-17', fri), { jobs: { 1: 'Saint', 2: 'Kafra' }, from: 'confirmed board' });
+  // Confirmed for the previous war: not this one.
+  assert.equal(boardJobs({ slots, done: { t: at('2026-12-10', 18) } }, 'woe', '2026-12-17', fri), null);
+  // Not confirmed, but posted to Discord that week: the posted party, not later edits.
+  const posted = { slots: { '1_1': { no: '9', job: 'Hela' } }, lastPost: { at: at('2026-12-16'), snap: { slots: { '1_1': '1|Oscar' } } } };
+  assert.deepEqual(boardJobs(posted, 'woe', '2026-12-17', fri), { jobs: { 1: 'Oscar' }, from: 'image posted to Discord' });
+  // A post after the war is for the next one.
+  assert.equal(boardJobs({ ...posted, lastPost: { ...posted.lastPost, at: at('2026-12-18') } }, 'woe', '2026-12-17', fri), null);
+  // The coming war: the board as it stands.
+  assert.deepEqual(boardJobs({ slots }, 'woe', '2026-12-24', fri).from, 'party board');
+  assert.equal(boardJobs(null, 'woe', '2026-12-17', fri), null);
+});

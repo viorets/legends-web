@@ -23,6 +23,14 @@ Locally the app talks to the emulators with the `demo-legends` project, so nothi
   `pictureFull/{same id}`: the full WebP under 700 KB, fetched only when a picture is opened. (Spark has no Cloud Storage.)
 - `users/{email}`: `{username, role}`. `minimint4321@gmail.com` is always admin (see `firestore.rules`).
 - `config/discord`: webhook URL.
+- `lineups/{war}_{date}`: `{jobs: {no: class}}`, who played which class, written by Confirm Party.
+- `stats/{war}_{date}`: a war's result from the game's CSV (Statistics page): `cols: [{key, label}]` as the file's header lists
+  them (WoE and WoC files differ), `rows: [{rank, name, no, job, v: {key: number or null}}]`, `warDay`.
+  The file must be named `woe_YYYY-MM-DD.csv` or `woc_YYYY-MM-DD.csv`; player name is the key. Each name is matched to a member,
+  and the class is looked up by member number for the war day on or before the file's date (a WoC file dated Monday uses
+  Sunday's party): the lineup saved by Confirm Party, else the board while it still holds that war (confirmed, or posted to
+  Discord, after the previous war day; or the coming war), else the member's preferred class (marked "guess" to check before
+  saving). Officers upload or replace; only admins delete.
 - `config/classes`: `{list: [{name, icon?}]}`, edited in Admin → Classes. Without it the 25 built-in classes in `js/data.js` apply;
   `icon` is a 64 px data URL for classes added in Admin, built-ins use `public/icons/`.
 

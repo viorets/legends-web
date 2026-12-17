@@ -39,5 +39,16 @@ service cloud.firestore {
       allow create, update: if isMember() && id.matches('(woe|woc)_[0-9]{4}-[0-9]{2}-[0-9]{2}') && request.resource.data.nos is list;
       allow delete: if isAdmin();
     }
+    // Classes played per war date, written by Confirm Party; read when a result CSV is uploaded.
+    match /lineups/{id} {
+      allow read: if isMember();
+      allow write: if isMember() && id.matches('(woe|woc)_[0-9]{4}-[0-9]{2}-[0-9]{2}');
+    }
+    // War results from the game's CSV, one doc per war date. Officers upload or replace; only admins delete.
+    match /stats/{id} {
+      allow read: if isMember();
+      allow create, update: if isMember() && id.matches('(woe|woc)_[0-9]{4}-[0-9]{2}-[0-9]{2}') && request.resource.data.rows is list;
+      allow delete: if isAdmin();
+    }
   }
 }

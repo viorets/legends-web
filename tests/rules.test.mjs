@@ -88,3 +88,15 @@ test('editors read only their own access entry', async () => {
   await assertFails(getDoc(doc(db, 'users/admin2@gmail.com')));
   await assertSucceeds(getDoc(doc(as('admin2@gmail.com'), 'users/editor@gmail.com')));
 });
+
+test('war statistics: officers upload per war date, only admins delete; lineups per war date', async () => {
+  const db = as('editor@gmail.com');
+  await assertSucceeds(setDoc(doc(db, 'stats/woe_2026-12-17'), { war: 'woe', date: '2026-12-17', rows: [{ name: 'F.TOTTI', kill: 216 }] }));
+  await assertFails(setDoc(doc(db, 'stats/woe_17-12-2026'), { rows: [] }));
+  await assertFails(setDoc(doc(db, 'stats/woc_2026-12-20'), { rows: 'x' }));
+  await assertFails(getDoc(doc(as('stranger@gmail.com'), 'stats/woe_2026-12-17')));
+  await assertFails(deleteDoc(doc(db, 'stats/woe_2026-12-17')));
+  await assertSucceeds(deleteDoc(doc(as('admin2@gmail.com'), 'stats/woe_2026-12-17')));
+  await assertSucceeds(setDoc(doc(db, 'lineups/woe_2026-12-17'), { jobs: { 1: 'Saint' } }));
+  await assertFails(setDoc(doc(db, 'lineups/raid_2026-12-17'), { jobs: {} }));
+});
