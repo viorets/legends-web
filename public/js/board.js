@@ -186,7 +186,8 @@ function openPicker(war, key) {
   const jobs = (no, m, current, taken) => m.jobs.map((j) => `<button type="button" class="job${j === current ? ' on' : ''}"${taken ? ' disabled' : ''}${current !== undefined ? ` aria-pressed="${j === current}"` : ''} data-no="${esc(no)}" data-job="${esc(j)}"
       title="${esc(j)}${prefFor(m, war).includes(j) ? ' (preferred)' : ''}" aria-label="${esc(m.ign)} as ${esc(j)}"><img src="${icon(j)}" alt="" width="26" height="26">${prefFor(m, war).includes(j) ? STAR : ''}</button>`).join('')
     || '<span class="hint">No classes recorded. Add them in Members.</span>';
-  const rows = Object.entries(S.members).filter(([no]) => !(war === 'woc' && isMerc(no)))
+  // Inactive members (Members → Active off) cannot be picked; one already in this slot still shows above as "now plays".
+  const rows = Object.entries(S.members).filter(([no, m]) => m.active !== false && !(war === 'woc' && isMerc(no)))
     .map(([no, m]) => ({ no, m, where: placed[no]?.map((k) => `Party ${k.split('_')[0]}`).join(', '), away: absent.has(no) }))
     .sort((a, c) => (!!a.where - !!c.where) || (a.away - c.away) || sortNo(a.no, c.no));
   const dlg = document.createElement('dialog'); dlg.className = 'picker';
