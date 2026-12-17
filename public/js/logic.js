@@ -74,8 +74,10 @@ export function absenceReport(records, members, month) {
   const recs = records.filter((r) => (r.war === 'woe' || r.war === 'woc') && r.date.startsWith(month));
   const rows = {};
   for (const r of recs) {
-    for (const no of r.nos || []) {
-      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || `#${no}`, woe: [], woc: [] };
+    // Absent = the board's list plus members an officer added by hand (manual: { no: { note, name, by, at } }); once each.
+    const hand = r.manual || {};
+    for (const no of [...new Set([...(r.nos || []), ...Object.keys(hand)])]) {
+      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || (hand[no] && hand[no].name) || `#${no}`, woe: [], woc: [] };
       rows[no][r.war].push(r.date);
     }
   }
@@ -84,7 +86,14 @@ export function absenceReport(records, members, month) {
   const list = Object.values(rows);
   list.forEach((x) => { x.woe.sort(); x.woc.sort(); x.total = total(x); });
   const war = (w) => ({ days: warDays(month, w), recorded: recs.filter((r) => r.war === w).map((r) => r.date).sort() });
-  return { woe: war('woe'), woc: war('woc'), rows: list.sort((a, c) => c.total - a.total || num(a.no) - num(c.no)) };
+  // Added by hand, oldest war first: shown as notes on the report and as the log on the Absences page.
+  const hand = [];
+  recs.forEach((r) => Object.keys(r.manual || {}).forEach((no) => {
+    const h = r.manual[no];
+    hand.push({ no, name: rows[no].name, war: r.war, date: r.date, note: h.note || '', by: h.by || '', at: h.at || 0 });
+  }));
+  hand.sort((a, c) => a.date.localeCompare(c.date) || num(a.no) - num(c.no));
+  return { woe: war('woe'), woc: war('woc'), rows: list.sort((a, c) => c.total - a.total || num(a.no) - num(c.no)), hand };
 }
 
 const byKey = ([a], [c]) => { const [p, i] = a.split('_').map(Number); const [q, j] = c.split('_').map(Number); return p - q || i - j; };

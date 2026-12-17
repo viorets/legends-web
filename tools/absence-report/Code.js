@@ -75,6 +75,10 @@ function fetchRecords(month) {
     war: f.war.stringValue, date: f.date.stringValue,
     nos: (f.nos.arrayValue.values || []).map((v) => v.stringValue),
     names: Object.fromEntries(Object.entries((f.names && f.names.mapValue && f.names.mapValue.fields) || {}).map(([k, v]) => [k, v.stringValue])),
+    manual: Object.fromEntries(Object.entries((f.manual && f.manual.mapValue && f.manual.mapValue.fields) || {}).map(([k, v]) => {
+      const h = (v.mapValue && v.mapValue.fields) || {}; const str = (x) => (h[x] && h[x].stringValue) || '';
+      return [k, { note: str('note'), name: str('name'), by: str('by'), at: h.at ? +(h.at.integerValue || h.at.doubleValue || 0) : 0 }];
+    })),
   }));
 }
 
@@ -168,8 +172,10 @@ function absenceReport(records, members, month) {
   const recs = records.filter((r) => (r.war === 'woe' || r.war === 'woc') && r.date.startsWith(month));
   const rows = {};
   for (const r of recs) {
-    for (const no of r.nos || []) {
-      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || `#${no}`, woe: [], woc: [] };
+    // Absent = the board's list plus members an officer added by hand (manual: { no: { note, name, by, at } }); once each.
+    const hand = r.manual || {};
+    for (const no of [...new Set([...(r.nos || []), ...Object.keys(hand)])]) {
+      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || (hand[no] && hand[no].name) || `#${no}`, woe: [], woc: [] };
       rows[no][r.war].push(r.date);
     }
   }
@@ -178,7 +184,14 @@ function absenceReport(records, members, month) {
   const list = Object.values(rows);
   list.forEach((x) => { x.woe.sort(); x.woc.sort(); x.total = total(x); });
   const war = (w) => ({ days: warDays(month, w), recorded: recs.filter((r) => r.war === w).map((r) => r.date).sort() });
-  return { woe: war('woe'), woc: war('woc'), rows: list.sort((a, c) => c.total - a.total || num(a.no) - num(c.no)) };
+  // Added by hand, oldest war first: shown as notes on the report and as the log on the Absences page.
+  const hand = [];
+  recs.forEach((r) => Object.keys(r.manual || {}).forEach((no) => {
+    const h = r.manual[no];
+    hand.push({ no, name: rows[no].name, war: r.war, date: r.date, note: h.note || '', by: h.by || '', at: h.at || 0 });
+  }));
+  hand.sort((a, c) => a.date.localeCompare(c.date) || num(a.no) - num(c.no));
+  return { woe: war('woe'), woc: war('woc'), rows: list.sort((a, c) => c.total - a.total || num(a.no) - num(c.no)), hand };
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -213,6 +226,9 @@ function sendReport(month) {
         <div style="font:300 26px Arial,sans-serif;color:#ffffff;letter-spacing:3px;margin-top:6px">${esc(title)}</div></td></tr></table>
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr><td style="padding:0 12px;width:48px"></td><td></td>${heading(r, 'woe', today)}${heading(r, 'woc', today)}</tr></table>
     <table width="100%" cellpadding="0" cellspacing="0">${rows}</table>
+    ${r.hand.length ? `<div style="font:800 16px Arial,sans-serif;color:#ffffff;margin-top:22px;letter-spacing:1px">ADDED BY HAND</div>
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px">${r.hand.map((h) => `<tr><td style="padding:4px 0;font:13px Arial,sans-serif;color:#d9d2dc">
+        ${h.war.toUpperCase()} ${day(h.date)} · #${esc(h.no)} <b style="color:#ffffff">${esc(h.name)}</b>${h.note ? ` · ${esc(h.note)}` : ''}</td></tr>`).join('')}</table>` : ''}
     <div style="font:12px Arial,sans-serif;color:#d9d2dc;margin-top:20px">Red: absent more than once in WoE, or more than once in WoC, this month. From the absent list of each WoE and WoC board in the LEGENDS app.</div></div>`;
   MailApp.sendEmail({
     to: REPORT_TO, subject: `LEGENDS absence report, ${title.charAt(0)}${title.slice(1).toLowerCase()}`, htmlBody: html,

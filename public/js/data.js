@@ -97,9 +97,10 @@ export const setAbsent = (war, change) => runTransaction(db, async (tx) => {
   const next = [...new Set(change(cur))];
   const date = isoDate(nextWar(war));
   tx.update(ref, { absent: next, absentFor: date });
+  // merge: keeps the members an officer added by hand (manual) on the same war date.
   tx.set(doc(db, 'absences', `${war}_${date}`), {
     war, date, nos: next, names: Object.fromEntries(next.map((no) => [no, S.members[no]?.ign || ''])), ...stamp(),
-  });
+  }, { merge: true });
 });
 
 

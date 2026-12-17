@@ -62,7 +62,7 @@ test('the monthly email script counts absences the same way as the app', () => {
   const code = readFileSync(new URL('../tools/absence-report/Code.js', import.meta.url), 'utf8');
   const gs = vm.runInNewContext(`${code}; ({ absenceReport, warDays })`);
   const recs = [{ war: 'woc', date: '2026-11-01', nos: ['3', 'M1'], names: { 3: 'Three' } }, { war: 'woc', date: '2026-11-08', nos: ['3'] },
-    { war: 'woe', date: '2026-11-05', nos: ['3'] }];
+    { war: 'woe', date: '2026-11-05', nos: ['3'], manual: { 7: { note: 'no show', name: 'Seven', by: 'mint', at: 5 } } }];
   assert.deepEqual(JSON.parse(JSON.stringify(gs.absenceReport(recs, { M1: { ign: 'Merc' } }, '2026-11'))), absenceReport(recs, { M1: { ign: 'Merc' } }, '2026-11'));
 });
 
@@ -124,4 +124,14 @@ test('memberMatch: fields combine with AND, ticks in one field with OR, tiers ig
   assert.ok(memberMatch(F({ skills: ['Heal'], types: ['SUP'] }), m));
   assert.ok(!memberMatch(F({ skills: ['Heal'], types: ['DPS'] }), m));
   assert.ok(memberMatch(F({ types: [''] }), { jobs: [] }) && !memberMatch(F({ types: ['SUP'] }), undefined));
+});
+
+test('absenceReport counts hand-added absences once, with their notes', () => {
+  const recs = [{ war: 'woe', date: '2026-12-03', nos: ['5'], manual: { 5: { note: 'also on list' }, 9: { note: 'no show, no message', name: 'Nine', by: 'mint', at: 1 } } },
+    { war: 'woe', date: '2026-12-10', nos: [], manual: { 9: { note: 'again' } } }];
+  const r = absenceReport(recs, { 5: { ign: 'Five' } }, '2026-12');
+  const row = (no) => r.rows.find((x) => x.no === no);
+  assert.deepEqual(row('5').woe, ['2026-12-03']); // on the list and added by hand: counted once
+  assert.deepEqual(row('9').woe, ['2026-12-03', '2026-12-10']); assert.equal(row('9').name, 'Nine');
+  assert.deepEqual(r.hand.map((h) => `${h.date} #${h.no} ${h.note}`), ['2026-12-03 #5 also on list', '2026-12-03 #9 no show, no message', '2026-12-10 #9 again']);
 });

@@ -4,7 +4,7 @@ const { execFileSync } = require('child_process'); const fs = require('fs'); con
 const { ROOT } = require('./paths.cjs');
 if (!fs.existsSync(ROOT + 'tools/out/seed.json')) { console.log('No tools/out/seed.json: run tools/sheet_to_seed.py first. Skipped.'); process.exit(0); }
 // clickthrough imports the seed that the later suites build on.
-const SUITES = ['clickthrough', 'absences', 'boards', 'classes', 'layout', 'look', 'review', 'bot', 'picker', 'inherit', 'normname', 'filters', 'done'];
+const SUITES = ['clickthrough', 'absences', 'boards', 'classes', 'layout', 'look', 'review', 'bot', 'picker', 'inherit', 'normname', 'filters', 'done', 'hand'];
 (async () => {
   await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-legends/databases/(default)/documents', { method: 'DELETE' });
   let failed = 0;
