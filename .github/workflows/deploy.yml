@@ -1,7 +1,7 @@
 name: Test and deploy
 on:
   push:
-    branches: [main, test]
+    branches: [main]
   pull_request:
 
 jobs:
@@ -25,8 +25,6 @@ jobs:
         with:
           workload_identity_provider: projects/415178743236/locations/global/workloadIdentityPools/github/providers/github
           service_account: github-deploy@legends-guild-party.iam.gserviceaccount.com
-      # test branch -> 7-day preview channel; main -> live site and rules
-      - if: github.event_name == 'push' && env.PROJECT != '' && github.ref == 'refs/heads/test'
-        run: npx firebase hosting:channel:deploy test --expires 7d --project "$PROJECT"
+      # main -> live site and rules. The test site is its own project (legends-guild-party-test), deployed by hand.
       - if: github.event_name == 'push' && env.PROJECT != '' && github.ref == 'refs/heads/main'
         run: npx firebase deploy --only hosting,firestore:rules --project "$PROJECT"

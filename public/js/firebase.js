@@ -7,9 +7,14 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 export * from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
-// Local dev (`npm run dev`) talks to the emulators with a demo project; the deployed site uses the real one.
+// Local dev (`npm run dev`) talks to the emulators with a demo project; the test site (its own Firebase project, own
+// database) is legends-guild-party-test; the live site uses the real one.
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-const config = local ? { apiKey: 'demo', authDomain: 'localhost', projectId: 'demo-legends' } : {
+export const TEST = location.hostname.startsWith('legends-guild-party-test.');
+const config = local ? { apiKey: 'demo', authDomain: 'localhost', projectId: 'demo-legends' } : TEST ? {
+  apiKey: 'AIzaSyA0-q-VWH2d_PRrBgSibHv4ebhkpV94MVA', authDomain: 'legends-guild-party-test.firebaseapp.com',
+  projectId: 'legends-guild-party-test', appId: '1:1054789559701:web:b7d91ba8654fe12f17429c',
+} : {
   // Web API keys are public by design; access is enforced by firestore.rules.
   apiKey: 'AIzaSyBQNSZwUo-yJ0G_f3LdWWLejAsLFUX5VAs', authDomain: 'legends-guild-party.firebaseapp.com',
   projectId: 'legends-guild-party', appId: '1:415178743236:web:61c19b41c790977cf19891',

@@ -61,10 +61,15 @@ Run `install()` once in the script editor after changing triggers.
 
 ## Deploy
 
-GitHub Actions (`.github/workflows/deploy.yml`): rules tests on every push; `test` branch → preview channel, `main` → live.
+GitHub Actions (`.github/workflows/deploy.yml`): rules tests on every push; `main` → live.
 Repository variable `FIREBASE_PROJECT` (`legends-guild-party`) turns deploys on. There is no key: GitHub signs in to Google keylessly (Workload Identity Federation, pool `github`, only `viorets/legends-web` accepted) as `github-deploy@legends-guild-party.iam.gserviceaccount.com`, which may publish hosting and rules but cannot read or write data.
-By hand: `npx firebase deploy --only hosting,firestore:rules --project live` (`.firebaserc` alias), or a test link with
-`npx firebase hosting:channel:deploy test --expires 7d --project live`.
+By hand: `npx firebase deploy --only hosting,firestore:rules --project live` (`.firebaserc` alias).
+
+Test site: https://legends-guild-party-test.web.app, a separate Firebase project (`legends-guild-party-test`, Spark) with
+its own database, so nothing done there touches live data. Deploy with
+`npx firebase deploy --only hosting,firestore:rules --project test`. Confirm Party there sends nothing to Drive, and the
+leave import does not write there. Data is a copy of live taken at setup. Delete the whole project in the Firebase console
+(Project settings → Delete project) when it is no longer needed.
 
 Firebase project `legends-guild-party` (Spark), Firestore in `asia-southeast1`. Members is the master list: board names
 not found in Members are skipped by the seed.

@@ -1,4 +1,4 @@
-import { db, doc, updateDoc, writeBatch } from './firebase.js';
+import { db, doc, updateDoc, writeBatch, TEST } from './firebase.js';
 import { S, CLOSE, esc, icon, parties, toast, nextWar, stillNeeded } from './data.js';
 import { snapshot, issues } from './logic.js';
 
@@ -110,18 +110,13 @@ const DRIVE_HOOK = 'https://script.google.com/macros/s/AKfycbycFs4qjDCOLKTNP5TuS
 /** Confirm Party: lock the board and store its image in one write, then ask the Apps Script to copy it to the
  *  war's Google Drive folder now (a few seconds). The reply is opaque (no-cors), so a failed call is only caught
  *  by the 5-minute trigger. */
-// Preview channels (test site) share the live database: there Confirm Party uses its own field and sends nothing to
-// Drive, so a test confirmation never locks the live board or adds an image to the live folders.
-export const TEST_SITE = location.hostname.includes('--');
-export const DONE = TEST_SITE ? 'doneTest' : 'done';
 export async function confirmBoard(war) {
-  if (TEST_SITE) return updateDoc(doc(db, 'boards', war), { doneTest: { by: S.me?.username || S.user?.email || '', t: Date.now() } });
   const blob = await renderPng(war); const name = fileName(war); const t = Date.now(); const by = S.me?.username || S.user?.email || '';
   const batch = writeBatch(db);
   putChunks(batch, 'confirmed', war, await toB64(blob), { war, fileName: name, bytes: blob.size, t, by });
   batch.update(doc(db, 'boards', war), { done: { by, t } });
   await batch.commit();
-  if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) fetch(DRIVE_HOOK, { mode: 'no-cors' }).catch(() => {}); // not from local tests
+  if (!TEST && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) fetch(DRIVE_HOOK, { mode: 'no-cors' }).catch(() => {}); // not from local tests or the test site
 }
 const botFail = (e) => toast(`Image saved, but the bot copy failed: ${e.message}`, 'error');
 

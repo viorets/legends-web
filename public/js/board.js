@@ -1,9 +1,9 @@
-import { db, doc, updateDoc, runTransaction, deleteField } from './firebase.js';
+import { db, doc, updateDoc, runTransaction, deleteField, TEST } from './firebase.js';
 import {
   S, CLOSE, esc, icon, nameKey, skillImg, memberKeys, isMerc, sortNo, parties, placements, prefFor, defaultJob, stillNeeded, nextWar,
   setSlot, clearSlot, moveSlot, setAbsent, toast,
 } from './data.js';
-import { openExport, downloadPng, confirmBoard, DONE, TEST_SITE } from './export.js';
+import { openExport, downloadPng, confirmBoard } from './export.js';
 import { partyMap, changes, noSupport, SUPPORT, CLASS_CODES } from './logic.js';
 import { filterBar, wireFilters, matches } from './filters.js';
 
@@ -81,15 +81,14 @@ export function renderBoard(view, war) {
   view.innerHTML = `<div class="board-wrap"><section class="board" data-war="${war}">
     <div class="bar"><h1>${WAR[war]} · ${fmtDate(nextWar(war))}</h1>
       <p class="counts">${nPlaced} placed · ${need.length} unassigned · ${absent.size} absent${nChanged ? ` · <b class="chg">${nChanged} change${nChanged > 1 ? 's' : ''} since last post</b>` : ''}</p>
-      ${b[DONE] ? `<p class="donenote">✓ Confirmed by ${esc(b[DONE].by || 'someone')}, ${fmtDate(new Date(b[DONE].t))} ${new Date(b[DONE].t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</p>` : ''}
-      <span class="sp"></span><button class="btn ${b[DONE] ? 'ghost' : 'okb'}" id="done">${b[DONE] ? 'Cancel confirmation' : 'Confirm Party'}</button>
+      ${b.done ? `<p class="donenote">✓ Confirmed by ${esc(b.done.by || 'someone')}, ${fmtDate(new Date(b.done.t))} ${new Date(b.done.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</p>` : ''}
+      <span class="sp"></span><button class="btn ${b.done ? 'ghost' : 'okb'}" id="done">${b.done ? 'Cancel confirmation' : 'Confirm Party'}</button>
       <button class="btn ghost" id="paste">Paste absences</button>
       <button class="btn ghost" id="railbtn" aria-controls="rail" aria-expanded="${railOpen}">Classes · Unassigned (${need.length})${lacking.size ? `<span class="vh">, ${lacking.size} parties need ${SUPPORT.join(' or ')}</span>` : ''}</button></div>
-    ${TEST_SITE && b.done && !b[DONE] ? '<p class="locknote">The live board is confirmed, so it is locked here too. Cancel the confirmation on the live site to edit.</p>' : ''}
-    ${b[DONE] ? '<p class="locknote">Parties are confirmed and locked. Cancel the confirmation to edit, then confirm again: each confirmation saves a new image to Google Drive.</p>' : ''}
+    ${b.done ? '<p class="locknote">Parties are confirmed and locked. Cancel the confirmation to edit, then confirm again: each confirmation saves a new image to Google Drive.</p>' : ''}
     <p class="hint legend"><b>Alt</b> is a class the player can play but did not mark as preferred.<span class="kbd"> Arrow keys move between slots, Delete clears one.</span></p>
     ${b.zones.length > 1 ? `<nav class="zjump" aria-label="Zones">${b.zones.map((z, zi) => `<button data-jump="${zi}">${esc(z.name)}</button>`).join('')}</nav>` : ''}
-    <div class="zones"${b[DONE] || b.done ? ' inert' : ''}>${zones || '<p class="empty-note">No zones yet. Add one to start, or import the sheet from Admin.</p>'}
+    <div class="zones"${b.done ? ' inert' : ''}>${zones || '<p class="empty-note">No zones yet. Add one to start, or import the sheet from Admin.</p>'}
     <button class="btn ghost" id="addzone">Add zone</button></div></section>
     <aside class="rail" id="rail" tabindex="-1" aria-label="Classes by zone, unassigned and absent members">
       <header><h2>Classes by zone</h2><button class="x" id="railx" aria-label="Close panel">${CLOSE}</button></header>
@@ -138,14 +137,14 @@ export function renderBoard(view, war) {
   // image to Google Drive. Export and Discord work either way.
   view.querySelector('#done').onclick = async (e) => {
     const btn = e.currentTarget;
-    if (b[DONE]) {
+    if (b.done) {
       if (confirm(`Cancel the ${WAR[war]} confirmation so the parties can be edited? Confirm again afterwards to save a new image to Drive.`)) {
-        updateDoc(doc(db, 'boards', war), { [DONE]: deleteField() }).catch(fail);
+        updateDoc(doc(db, 'boards', war), { done: deleteField() }).catch(fail);
       }
       return;
     }
     btn.disabled = true; btn.textContent = 'Confirming…';
-    try { await confirmBoard(war); toast(TEST_SITE ? `${WAR[war]} confirmed on the test site only. Live is not locked and no image goes to Drive.` : `${WAR[war]} confirmed. The image is being saved to Google Drive.`); }
+    try { await confirmBoard(war); toast(TEST ? `${WAR[war]} confirmed on the test site (no Drive copy).` : `${WAR[war]} confirmed. The image is being saved to Google Drive.`); }
     catch (x) { toast(`Not confirmed: ${x.message}`, 'error'); btn.disabled = false; btn.textContent = 'Confirm Party'; }
   };
   q('[data-label]').forEach((el) => { el.onclick = () => editLabel(war, el.dataset.label); });

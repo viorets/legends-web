@@ -29,7 +29,7 @@ service cloud.firestore {
     match /boards/{id} {
       allow read, create, delete: if isMember() && id in ['woe', 'woc'];
       allow update: if isMember() && id in ['woe', 'woc'] && (resource.data.get('done', null) == null
-        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'doneTest', 'absent', 'absentFor', 'lastPost']));
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'absent', 'absentFor', 'lastPost']));
     }
     // Image of the last confirmation per war, picked up by the Apps Script for Google Drive.
     match /confirmed/{id} { allow read, write: if isMember(); }

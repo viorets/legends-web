@@ -1,6 +1,7 @@
 {
   "projects": {
     "default": "demo-legends",
-    "live": "legends-guild-party"
+    "live": "legends-guild-party",
+    "test": "legends-guild-party-test"
   }
 }
