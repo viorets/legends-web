@@ -20,6 +20,15 @@ function install() {
 // confirmation newer than the last one copied is saved to that war's Drive folder.
 const DRIVE_FOLDERS = { woe: '11OJ8hRcRTESFk3NCMiHDay8rgEG3AsF7', woc: '1DTLmzfxjoZivrGjjcJ27tuErn-MBy2te' };
 function exportConfirmed() {
+  // The app's call and the 5-minute trigger can overlap: one run at a time, so an image is never saved twice.
+  const lock = LockService.getScriptLock(); lock.waitLock(60000);
+  try { copyConfirmed(); } finally { lock.releaseLock(); }
+}
+/** Web app (Deploy → Web app, execute as me, anyone): the app calls it right after Confirm Party so the image is in
+ *  Drive within seconds. Safe to leave open: it only copies confirmations members already stored, once each. */
+function doPost() { exportConfirmed(); return ContentService.createTextOutput('ok'); }
+function doGet() { return doPost(); }
+function copyConfirmed() {
   const props = PropertiesService.getScriptProperties();
   ['woe', 'woc'].forEach((war) => {
     const meta = readDoc(`confirmed/${war}`); if (!meta) return;

@@ -144,7 +144,7 @@ export function renderBoard(view, war) {
       return;
     }
     btn.disabled = true; btn.textContent = 'Confirming…';
-    try { await confirmBoard(war); toast(`${WAR[war]} confirmed. The image goes to Google Drive within about 5 minutes.`); }
+    try { await confirmBoard(war); toast(`${WAR[war]} confirmed. The image is being saved to Google Drive.`); }
     catch (x) { toast(`Not confirmed: ${x.message}`, 'error'); btn.disabled = false; btn.textContent = 'Confirm Party'; }
   };
   q('[data-label]').forEach((el) => { el.onclick = () => editLabel(war, el.dataset.label); });

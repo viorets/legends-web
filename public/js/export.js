@@ -103,14 +103,18 @@ export async function publishForBot(war, blob, name) {
   putChunks(batch, 'botExports', `${key}_${war}`, await toB64(blob), { war, fileName: name, bytes: blob.size, at: Date.now(), by: S.me.username });
   await batch.commit();
 }
-/** Confirm Party: lock the board and store its image in one write. The Apps Script (tools/absence-report,
- *  exportConfirmed) copies each new confirmation to the guild's Google Drive folder within about 5 minutes. */
+// Apps Script web app (tools/absence-report, doGet → exportConfirmed). Its 5-minute trigger is the fallback.
+const DRIVE_HOOK = 'https://script.google.com/macros/s/AKfycbycFs4qjDCOLKTNP5TuSvMV0COLrmmAQQFqBjfVuvztqhVOkBTVqG4QSop295kiE5xb/exec';
+/** Confirm Party: lock the board and store its image in one write, then ask the Apps Script to copy it to the
+ *  war's Google Drive folder now (a few seconds). The reply is opaque (no-cors), so a failed call is only caught
+ *  by the 5-minute trigger. */
 export async function confirmBoard(war) {
   const blob = await renderPng(war); const name = fileName(war); const t = Date.now(); const by = S.me?.username || S.user?.email || '';
   const batch = writeBatch(db);
   putChunks(batch, 'confirmed', war, await toB64(blob), { war, fileName: name, bytes: blob.size, t, by });
   batch.update(doc(db, 'boards', war), { done: { by, t } });
   await batch.commit();
+  if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) fetch(DRIVE_HOOK, { mode: 'no-cors' }).catch(() => {}); // not from local tests
 }
 const botFail = (e) => toast(`Image saved, but the bot copy failed: ${e.message}`, 'error');
 
