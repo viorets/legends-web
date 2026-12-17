@@ -110,7 +110,12 @@ const DRIVE_HOOK = 'https://script.google.com/macros/s/AKfycbycFs4qjDCOLKTNP5TuS
 /** Confirm Party: lock the board and store its image in one write, then ask the Apps Script to copy it to the
  *  war's Google Drive folder now (a few seconds). The reply is opaque (no-cors), so a failed call is only caught
  *  by the 5-minute trigger. */
+// Preview channels (test site) share the live database: there Confirm Party uses its own field and sends nothing to
+// Drive, so a test confirmation never locks the live board or adds an image to the live folders.
+export const TEST_SITE = location.hostname.includes('--');
+export const DONE = TEST_SITE ? 'doneTest' : 'done';
 export async function confirmBoard(war) {
+  if (TEST_SITE) return updateDoc(doc(db, 'boards', war), { doneTest: { by: S.me?.username || S.user?.email || '', t: Date.now() } });
   const blob = await renderPng(war); const name = fileName(war); const t = Date.now(); const by = S.me?.username || S.user?.email || '';
   const batch = writeBatch(db);
   putChunks(batch, 'confirmed', war, await toB64(blob), { war, fileName: name, bytes: blob.size, t, by });
