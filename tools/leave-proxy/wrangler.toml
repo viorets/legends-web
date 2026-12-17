@@ -1,3 +1,10 @@
 name = "legends-leave"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+
+# 17:01 Bangkok (10:01 UTC) on Thursday (WoE) and Sunday (WoC): import the LEAVE BOT list right after it posts.
+[triggers]
+crons = ["1 10 * * THU,SUN"]
+
+[vars]
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbycFs4qjDCOLKTNP5TuSvMV0COLrmmAQQFqBjfVuvztqhVOkBTVqG4QSop295kiE5xb/exec"

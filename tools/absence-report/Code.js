@@ -10,9 +10,10 @@ const API = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(
 function install() {
   ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('dailyCheck').timeBased().everyDays(1).atHour(22).inTimezone(TZ).create();
-  // Apps Script runs within ±15 min of the minute asked: ~17:05-17:35, then an 18:00 retry for a late post.
-  [ScriptApp.WeekDay.THURSDAY, ScriptApp.WeekDay.SUNDAY].forEach((d) => [[17, 20], [18, 15]].forEach(([h, m]) =>
-    ScriptApp.newTrigger('importLeave').timeBased().onWeekDay(d).atHour(h).nearMinute(m).inTimezone(TZ).create()));
+  // LEAVE BOT (posts 17:00): the Cloudflare Worker calls doGet(?leave=1) at exactly 17:01 Thu and Sun. Apps Script
+  // triggers drift up to 15 min, so this one is only an ~18:15 retry for a late post.
+  [ScriptApp.WeekDay.THURSDAY, ScriptApp.WeekDay.SUNDAY].forEach((d) =>
+    ScriptApp.newTrigger('importLeave').timeBased().onWeekDay(d).atHour(18).nearMinute(15).inTimezone(TZ).create());
   ScriptApp.newTrigger('exportConfirmed').timeBased().everyMinutes(5).create();
 }
 
@@ -27,7 +28,14 @@ function exportConfirmed() {
 /** Web app (Deploy → Web app, execute as me, anyone): the app calls it right after Confirm Party so the image is in
  *  Drive within seconds. Safe to leave open: it only copies confirmations members already stored, once each. */
 function doPost() { exportConfirmed(); return ContentService.createTextOutput('ok'); }
-function doGet() { return doPost(); }
+/** ?leave=1 (the Worker's 17:01 call): import the LEAVE BOT list now. Safe to leave open: it only takes posts newer
+ *  than the last one read. Otherwise: the Confirm Party Drive copy. */
+function doGet(e) {
+  if (!(e && e.parameter && e.parameter.leave)) return doPost();
+  const lock = LockService.getScriptLock(); lock.waitLock(60000);
+  try { importLeave(); } finally { lock.releaseLock(); }
+  return ContentService.createTextOutput('ok');
+}
 function copyConfirmed() {
   const props = PropertiesService.getScriptProperties();
   ['woe', 'woc'].forEach((war) => {
