@@ -198,7 +198,7 @@ dialog h2 { font: 700 20px/1.2 var(--body); }
 .mlist .jobs { width: 266px; flex: none; padding: 3px 0; }
 .job { position: relative; width: 34px; height: 34px; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); cursor: pointer; }
 .job:hover:not(:disabled) { border-color: var(--ink); }
-.job:disabled img { filter: grayscale(1); opacity: .5; }
+.job:disabled img, .mlist li.taken .job img { filter: grayscale(1); opacity: .5; }
 .job.on { box-shadow: inset 0 0 0 2px var(--orange); }
 .job .star { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; stroke: #fff; stroke-width: 1.5; paint-order: stroke; }
 .paste { width: min(520px, 94vw); }

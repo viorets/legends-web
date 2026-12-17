@@ -186,8 +186,9 @@ function openPicker(war, key) {
   const jobs = (no, m, current, taken) => m.jobs.map((j) => `<button type="button" class="job${j === current ? ' on' : ''}"${taken ? ' disabled' : ''}${current !== undefined ? ` aria-pressed="${j === current}"` : ''} data-no="${esc(no)}" data-job="${esc(j)}"
       title="${esc(j)}${prefFor(m, war).includes(j) ? ' (preferred)' : ''}" aria-label="${esc(m.ign)} as ${esc(j)}"><img src="${icon(j)}" alt="" width="26" height="26">${prefFor(m, war).includes(j) ? STAR : ''}</button>`).join('')
     || '<span class="hint">No classes recorded. Add them in Members.</span>';
-  // Absent members are listed but cannot be picked (Not absent in the side panel first). Inactive members (Members →
-  // Active off) are left out; one already in this slot still shows above as "now plays".
+  // Absent members are listed but cannot be picked (Not absent in the side panel first). Members in another party stay
+  // grey but can be picked: a confirm moves them here. Inactive members (Members → Active off) are left out; one already
+  // in this slot still shows above as "now plays".
   const rows = Object.entries(S.members).filter(([no, m]) => m.active !== false && !(war === 'woc' && isMerc(no)))
     .map(([no, m]) => ({ no, m, where: placed[no]?.map((k) => `Party ${k.split('_')[0]}`).join(', '), away: absent.has(no) }))
     .sort((a, c) => (!!a.where - !!c.where) || (a.away - c.away) || sortNo(a.no, c.no));
@@ -201,16 +202,23 @@ function openPicker(war, key) {
     ${filterBar()}
     <ul class="mlist">${rows.map((r) => `<li class="${r.where || r.away ? 'taken' : ''}" data-no="${esc(r.no)}" data-search="${esc([r.no, ...memberKeys(r.m), ...(r.m.inherit || []).map(nameKey),
       ...(r.m.jobs || []).flatMap((j) => [nameKey(j.normalize('NFD').replace(/[̀-ͯ]/g, '')), CLASS_CODES[j]].filter(Boolean))].join(' '))}">
-      <button type="button" class="mrow" data-no="${esc(r.no)}"${r.where || r.away ? ' disabled' : ''}><span class="no">#${esc(r.no)}</span><span class="nm">${esc(r.m.ign)}</span>
+      <button type="button" class="mrow" data-no="${esc(r.no)}"${r.away ? ' disabled' : ''}><span class="no">#${esc(r.no)}</span><span class="nm">${esc(r.m.ign)}</span>
       <span class="inh">${(r.m.inherit || []).map((s) => skillImg(s, 18)).join('')}</span><span class="st">${[r.m.type, r.where && `in ${r.where}`, r.away && 'absent'].filter(Boolean).map(esc).join(' · ')}</span></button>
-      <span class="jobs">${jobs(r.no, r.m, undefined, r.where || r.away)}</span></li>`).join('')}</ul>
+      <span class="jobs">${jobs(r.no, r.m, undefined, r.away)}</span></li>`).join('')}</ul>
     <p class="empty-note" id="pk-none" hidden>No member matches. Change the search or filters, or add the player in Members.</p>`;
   document.body.append(dlg); dlg.showModal();
   const close = () => { dlg.close(); dlg.remove(); };
   dlg.addEventListener('close', () => dlg.remove());
   dlg.querySelector('.x').onclick = close;
   dlg.querySelector('#clear')?.addEventListener('click', () => { clearSlot(war, key).catch(fail); close(); });
-  const pick = (no, job) => { setSlot(war, key, no, job ?? defaultJob(S.members[no], war, cur?.no === no ? cur.job : '')).catch(fail); close(); };
+  const pick = (no, job) => {
+    const from = cur?.no === no ? null : Object.keys(placed[no] ? b.slots : {}).find((k) => b.slots[k].no === no);
+    if (from) {
+      const out = cur && S.members[cur.no] ? ` ${S.members[cur.no].ign} will be taken out of this slot.` : '';
+      if (!confirm(`Move ${S.members[no].ign} from Party ${from.split('_')[0]} slot ${from.split('_')[1]} to Party ${pn} slot ${si}?${out}`)) return;
+    }
+    setSlot(war, key, no, job ?? defaultJob(S.members[no], war, cur?.no === no ? cur.job : ''), from).catch(fail); close();
+  };
   dlg.querySelectorAll('.job').forEach((el) => { el.onclick = () => pick(el.dataset.no, el.dataset.job); });
   dlg.querySelectorAll('.mrow').forEach((el) => { el.onclick = () => pick(el.dataset.no); });
   const input = dlg.querySelector('input');
@@ -228,7 +236,7 @@ function openPicker(war, key) {
     const open = dlg.querySelector('.fbar details.msel[open]');
     if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); open.open = false; open.querySelector('summary').focus(); }
   }, true);
-  input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); dlg.querySelector('.mlist li:not([hidden]) .mrow:not(:disabled)')?.click(); } };
+  input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); dlg.querySelector('.mlist li:not([hidden]):not(.taken) .mrow')?.click(); } };
   input.focus();
 }
 

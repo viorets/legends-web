@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const ok = (c, m) => { console.log(c ? 'ok' : 'FAIL', m); if (!c) process.exitCode = 1; };
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' }); const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
-  const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept(d.defaultValue()));
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message)); let answer = true; let asked = ''; page.on('dialog', (d) => { asked = d.message(); return answer ? d.accept(d.defaultValue()) : d.dismiss(); });
   await page.goto('http://127.0.0.1:5000/'); await page.waitForSelector('#signin');
   await page.evaluate(async () => {
     const { auth } = await import('/js/firebase.js');
@@ -16,8 +16,7 @@ const ok = (c, m) => { console.log(c ? 'ok' : 'FAIL', m); if (!c) process.exitCo
   const placedNo = await page.evaluate(async () => (await import('/js/data.js')).S.boards.woe.slots['1_1'].no);
   const emptyKey = await page.getAttribute('.slot.empty', 'data-k');
   await page.click('.slot.empty'); await page.waitForSelector('dialog.picker');
-  ok(await page.$(`dialog.picker .mrow[data-no="${placedNo}"]:disabled`), `#${placedNo} (in Party 1) is disabled in the picker`);
-  ok(await page.$(`dialog.picker .job[data-no="${placedNo}"]:disabled`), 'and so are their class buttons');
+  ok(await page.$(`dialog.picker li.taken .mrow[data-no="${placedNo}"]:not(:disabled)`), `#${placedNo} (in Party 1) is grey but can be picked`);
   ok(await page.$('dialog.picker .mrow:not(:disabled)'), 'unplaced members stay selectable');
   const ign = await page.evaluate(async (no) => (await import('/js/data.js')).S.members[no].ign, placedNo);
   await page.fill('dialog.picker input', ign);
@@ -30,6 +29,15 @@ const ok = (c, m) => { console.log(c ? 'ok' : 'FAIL', m); if (!c) process.exitCo
   ok(/already in Party 1/.test(err), 'save refuses a second slot: ' + err);
   const jobChange = await page.evaluate(async () => { const { setSlot, S } = await import('/js/data.js'); const s = S.boards.woe.slots['1_1']; try { await setSlot('woe', '1_1', s.no, s.job); return 'saved'; } catch (e) { return e.message; } });
   ok(jobChange === 'saved', 'changing the class in the same slot still works');
+  // Picking a member who is in another party asks first; Cancel changes nothing, OK moves them in one write.
+  const at = async () => page.evaluate(async (no) => { const s = (await import('/js/data.js')).S.boards.woe.slots; return Object.keys(s).filter((k) => s[k].no === no); }, placedNo);
+  answer = false;
+  await page.click(`.slot[data-k="${emptyKey}"]`); await page.waitForSelector('dialog.picker');
+  await page.click(`dialog.picker .mrow[data-no="${placedNo}"]`); await page.waitForTimeout(800);
+  ok(/^Move .* from Party 1 slot 1 to Party/.test(asked) && (await at()).join() === '1_1', 'Cancel on the move question keeps them in Party 1: ' + asked);
+  answer = true;
+  await page.click(`dialog.picker .mrow[data-no="${placedNo}"]`); await page.waitForTimeout(1200);
+  ok((await at()).join() === emptyKey, `OK moves them to ${emptyKey} and clears 1_1: ` + (await at()).join());
   ok(!errors.length, 'no page errors ' + errors.join(' | '));
   await b.close();
 })();

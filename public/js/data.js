@@ -75,11 +75,12 @@ export function stillNeeded(war) {
 // Each slot is its own field so two officers editing different slots never overwrite each other.
 const stamp = () => ({ t: Date.now(), by: S.me?.username || S.user?.email || '' });
 // A member sits in one slot per board. Checked in a transaction so two officers cannot place the same member at once.
-export const setSlot = (war, key, no, job) => runTransaction(db, async (tx) => {
+// `from`: the slot the officer agreed to move them out of; it is cleared in the same write, and only if they are still there.
+export const setSlot = (war, key, no, job, from) => runTransaction(db, async (tx) => {
   const ref = doc(db, 'boards', war); const slots = (await tx.get(ref)).data()?.slots || {};
   const other = slots[key]?.no !== no && Object.keys(slots).find((k) => k !== key && slots[k].no === no);
-  if (other) throw new Error(`${S.members[no]?.ign || `#${no}`} is already in Party ${other.split('_')[0]}.`);
-  tx.update(ref, { [`slots.${key}`]: { no, job, ...stamp() } });
+  if (other && other !== from) throw new Error(`${S.members[no]?.ign || `#${no}`} is already in Party ${other.split('_')[0]}.`);
+  tx.update(ref, { [`slots.${key}`]: { no, job, ...stamp() }, ...(other ? { [`slots.${other}`]: deleteField() } : {}) });
 });
 export const clearSlot = (war, key) => updateDoc(doc(db, 'boards', war), { [`slots.${key}`]: deleteField() });
 // Swap inside a transaction so a slot another officer just filled is not overwritten by a stale copy.
