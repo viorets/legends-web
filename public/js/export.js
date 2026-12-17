@@ -17,17 +17,19 @@ export function fileName(war, d = new Date()) {
 }
 
 /** The export sheet: same structure and look as C:\Download\WoE_/WoC_2026-12-16_16.29.png. */
+// A zone's parties in rows of its per-row count: a row with one party sits left, fuller rows are centred (user, 17 Dec).
+const rowsOf = (list, per) => Array.from({ length: Math.ceil(list.length / per) }, (_, i) => list.slice(i * per, (i + 1) * per));
 export function buildSheet(war) {
   const b = S.boards[war]; const ps = parties(b); let pi = 0;
   const zones = b.zones.map((z) => {
     const mine = ps.slice(pi, pi += z.count);
     const per = Math.min(z.perRow || 5, 5);
     return `<section class="xz" style="background:${esc(z.bg)};--b:${esc(z.border)}"><h2>${esc(z.name)}</h2>
-      <div class="xg" style="width:${per * 355 + (per - 1) * 42}px">${mine.map((p) => `<div class="xb">
+      <div class="xg" style="width:${per * 355 + (per - 1) * 42}px">${rowsOf(mine, per).map((row) => `<div class="xr${row.length === 1 ? ' one' : ''}">${row.map((p) => `<div class="xb">
         <h3>Party ${p.n}</h3>${war === 'woc' ? `<h4>${esc(p.label)}</h4>` : ''}<ol>${[1, 2, 3, 4, 5, 6].map((i) => {
           const s = b.slots?.[`${p.n}_${i}`]; const m = s && S.members[s.no];
           return `<li><b>(${i})</b>${m && s.job ? `<img class="xi" src="${icon(s.job)}" alt="">` : '<i class="xi"></i>'}<span>${esc(m?.ign || '')}</span>${i === 1 && m && !b.noMark?.[p.n] ? '<img class="xa" src="icons/attention.png" alt="">' : ''}</li>`;
-        }).join('')}</ol></div>`).join('')}</div></section>`;
+        }).join('')}</ol></div>`).join('')}</div>`).join('')}</div></section>`;
   }).join('');
   const host = document.getElementById('xp-host');
   host.innerHTML = `<div class="xp ${war}" style="width:${CANVAS}px"><h1>${esc(b.title || WAR[war].toUpperCase())}</h1>${zones}</div>`;
