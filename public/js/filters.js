@@ -17,6 +17,7 @@ const FIELDS = {
 };
 
 export const matches = (m, job) => memberMatch(F, m, job);
+export const filterClasses = () => F.classes;
 
 export const filterBar = () => `<div class="fbar" role="group" aria-label="Filters"><span class="fbar-k">Filter</span>
   ${Object.entries(FIELDS).map(([k, f]) => `<details class="msel" data-fk="${k}"><summary>${f.label}<small></small></summary><div class="msel-body">

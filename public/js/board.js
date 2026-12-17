@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { openExport, downloadPng, confirmBoard } from './export.js';
 import { partyMap, changes, noSupport, SUPPORT, CLASS_CODES } from './logic.js';
-import { filterBar, wireFilters, matches } from './filters.js';
+import { filterBar, wireFilters, matches, filterClasses } from './filters.js';
 
 export const STAR = '<svg class="star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L1.3 7.8l6.1-.7z"/></svg>';
 const WAR = { woe: 'WoE', woc: 'WoC' };
@@ -200,7 +200,7 @@ function openPicker(war, key) {
       <button class="btn ghost sm" id="clear">Clear slot</button></div>` : ''}
     <label class="pk-l" for="pk-q">Find a member by name, number, class or inheritance skill</label><input type="search" id="pk-q" autocomplete="off">
     ${filterBar()}
-    <ul class="mlist">${rows.map((r) => `<li class="${r.where || r.away ? 'taken' : ''}" data-no="${esc(r.no)}" data-search="${esc([r.no, ...memberKeys(r.m), ...(r.m.inherit || []).map(nameKey),
+    <ul class="mlist">${rows.map((r, i) => `<li class="${r.where || r.away ? 'taken' : ''}" data-no="${esc(r.no)}" data-g="${r.away ? 2 : r.where ? 1 : 0}" data-i="${i}" data-search="${esc([r.no, ...memberKeys(r.m), ...(r.m.inherit || []).map(nameKey),
       ...(r.m.jobs || []).flatMap((j) => [nameKey(j.normalize('NFD').replace(/[̀-ͯ]/g, '')), CLASS_CODES[j]].filter(Boolean))].join(' '))}">
       <button type="button" class="mrow" data-no="${esc(r.no)}"${r.away ? ' disabled' : ''}><span class="no">#${esc(r.no)}</span><span class="nm">${esc(r.m.ign)}</span>
       <span class="inh">${(r.m.inherit || []).map((s) => skillImg(s, 18)).join('')}</span><span class="st">${[r.m.type, r.where && `in ${r.where}`, r.away && 'absent'].filter(Boolean).map(esc).join(' · ')}</span></button>
@@ -228,6 +228,12 @@ function openPicker(war, key) {
       li.hidden = (!!input.value && !li.dataset.search.split(' ').some((w, i) => (i ? w.includes(t) : w.toLowerCase() === n))) || !matches(S.members[li.dataset.no]);
     });
     dlg.querySelector('#pk-none').hidden = !!dlg.querySelector('.mlist li:not([hidden])');
+    // Searching or filtering by class: within each group (free, in a party, absent) members who prefer that class come first.
+    const want = new Set([...filterClasses(), ...(t ? S.classes.map((c) => c.name)
+      .filter((j) => [nameKey(j.normalize('NFD').replace(/[̀-ͯ]/g, '')), CLASS_CODES[j]].some((w) => w?.includes(t))) : [])]);
+    const pref = (li) => (want.size && prefFor(S.members[li.dataset.no], war).some((j) => want.has(j)) ? 0 : 1);
+    const ul = dlg.querySelector('.mlist');
+    ul.append(...[...ul.children].sort((x, y) => (x.dataset.g - y.dataset.g) || (pref(x) - pref(y)) || (x.dataset.i - y.dataset.i)));
   };
   // Filter bar (Classes · Inheritance skills · Type) narrows the list together with the search.
   wireFilters(dlg, input.oninput);
