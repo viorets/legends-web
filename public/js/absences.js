@@ -63,12 +63,22 @@ function handForm() {
       <button class="btn primary">Add absence</button></div><p class="res err" role="alert"></p></form>`;
 }
 function handLog(r) {
-  return `<section class="ar-log"><h2>Log: added by hand in ${esc(monthName(month))}</h2>${r.hand.length ? `<table><thead><tr><th scope="col">War</th><th scope="col">Member</th><th scope="col">Note</th>
-    <th scope="col">Added by</th><th scope="col"><span class="vh">Remove</span></th></tr></thead><tbody>${r.hand.map((h) => `<tr><td>${WAR[h.war][0]} ${day(h.date)}</td>
-    <td>#${esc(h.no)} ${esc(h.name)}</td><td>${esc(h.note)}</td><td>${esc(h.by || '–')}${h.at ? `, ${fmtAt(h.at)}` : ''}</td>
-    <td><button class="btn ghost sm" data-unhand="${esc(`${h.war}_${h.date}|${h.no}`)}" aria-label="Remove ${esc(h.name)} from ${WAR[h.war][0]} ${day(h.date)}">Remove</button></td></tr>`).join('')}</tbody></table>`
+  return `<section class="ar-log"><h2>Log: ${esc(monthName(month))}</h2>${r.hand.length ? `<ul>${r.hand.map((h) => `<li>
+    <div class="hw"><b>${WAR[h.war][0]} ${day(h.date)}</b> #${esc(h.no)} ${esc(h.name)}</div><p>${esc(h.note)}</p>
+    <div class="by"><small>${esc(h.by || '–')}${h.at ? `, ${fmtAt(h.at)}` : ''}</small>
+    <button class="link" data-unhand="${esc(`${h.war}_${h.date}|${h.no}`)}" aria-label="Remove ${esc(h.name)} from ${WAR[h.war][0]} ${day(h.date)}">Remove</button></div></li>`).join('')}</ul>`
     : '<p class="hint">Nobody was added by hand this month.</p>'}</section>`;
 }
+
+// The poster is 1200px wide (its PNG size); on screen it shrinks to fit beside the side panel. The scale sits on a
+// wrapper, so the PNG drawn from #ar stays full size.
+function fitPoster() {
+  const wrap = document.querySelector('.ar-wrap'); const fit = wrap?.firstElementChild; const ar = document.getElementById('ar');
+  if (!ar) return;
+  const s = Math.min(1, wrap.clientWidth / ar.offsetWidth);
+  fit.style.transform = s < 1 ? `scale(${s})` : ''; wrap.style.height = `${ar.offsetHeight * s}px`;
+}
+addEventListener('resize', fitPoster);
 
 export async function renderAbsences(view) {
   const bg = localStorage.getItem(BG_KEY) || 'black';
@@ -86,13 +96,14 @@ export async function renderAbsences(view) {
       <label>Background <select id="ar-bg">${Object.entries(BG).map(([k, v]) => `<option value="${k}" ${k === bg ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <button class="btn gold" id="ar-png">Download PNG</button></div>
     <p class="hint">From the absent list of each WoE and WoC board. Red: absent more than once in WoE, or more than once in WoC, this month. Emailed to the guild admin on the last day of each month.</p>
-    <div class="ar-wrap"><div class="ar ${bg}" id="ar">
+    <div class="ar-cols"><div class="ar-wrap"><div class="ar-fit"><div class="ar ${bg}" id="ar">
       <header><img src="logo.png" alt="" width="200" height="200"><div><p class="ar-t"><span>LEGENDS</span> ABSENCE REPORT</p>
         <p class="ar-k">${esc(monthName(month).toUpperCase())}</p></div></header>
       ${list()}
       <footer><span>Red: absent more than once in WoE, or more than once in WoC, this month.</span><span>LEGENDS guild · made ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></footer>
-    </div></div>
-    ${handForm()}${handLog(absenceReport(records, S.members, month))}</section>`;
+    </div></div></div>
+    <aside class="ar-side" aria-label="Absences added by hand">${handForm()}${handLog(absenceReport(records, S.members, month))}</aside></div></section>`;
+  fitPoster(); document.fonts?.ready.then(fitPoster); // Montserrat can change the poster height once loaded
   view.querySelector('#ar-m').onchange = (e) => { if (e.target.value) { month = e.target.value; renderAbsences(view); } };
   // Hand-added absences: war days of the shown month up to today; mercenaries cannot join WoC.
   const f = view.querySelector('#ar-add');

@@ -303,7 +303,23 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 .absences .bar label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .absences .bar input, .absences .bar select { padding: 7px 8px; border: 1px solid var(--line-2); background: var(--card); }
 .absences > .hint { margin: 4px 0 14px; }
-.ar-wrap { overflow-x: auto; }
+.ar-wrap { overflow: hidden; }
+.ar-fit { transform-origin: 0 0; width: max-content; }
+/* Report on the left; hand-added absences (form + log) as a side panel on the right, like the board's panel. */
+.ar-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.ar-side { position: sticky; top: calc(var(--bar-h) + 12px); max-height: calc(100vh - var(--bar-h) - 24px); overflow: auto;
+  background: var(--card); border: 1px solid var(--line); padding: 16px 18px; }
+.ar-side h2 { font: 700 18px/1.2 var(--body); margin-bottom: 4px; }
+.ar-add .row { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.ar-add label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.ar-add select, .ar-add input { padding: 8px 10px; border: 1px solid var(--line-2); background: var(--card); font-weight: 400; }
+.ar-add .btn { align-self: flex-start; }
+.ar-log { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ar-log ul { list-style: none; padding: 0; margin-top: 6px; }
+.ar-log li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.ar-log li p { margin: 3px 0; color: var(--ink); overflow-wrap: anywhere; }
+.ar-log .by { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+@media (max-width: 1000px) { .ar-cols { grid-template-columns: minmax(0, 1fr); } .ar-side { position: static; max-height: none; } }
 .ar { width: 1200px; padding: 48px 56px 36px; color: #fff; background: #12050a; font-family: var(--body); }
 .ar.ember { background: linear-gradient(165deg, #12050a 0%, #1f070d 45%, #4a0e16 78%, #6e1a12 100%); } /* leans black; ember only toward the bottom corner */
 .ar header { display: grid; grid-template-columns: 200px 1fr; gap: 28px; align-items: center; margin-bottom: 36px; }
@@ -331,15 +347,6 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 .ar li.none { display: block; padding: 10px 14px; color: #5c5c5c; font-style: italic; }
 .ar footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 32px; color: #d9d2dc; font-size: 13px; }
 /* Hand-added absences: form and log, below the poster and never in its PNG. */
-.ar-add, .ar-log { max-width: 1200px; margin-top: 28px; padding: 18px 20px; background: var(--card); border: 1px solid var(--line); }
-.ar-add h2, .ar-log h2 { font: 700 18px/1.2 var(--body); margin-bottom: 4px; }
-.ar-add .row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-top: 12px; }
-.ar-add label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
-.ar-add label.grow { flex: 1; min-width: 240px; }
-.ar-add select, .ar-add input { padding: 8px 10px; border: 1px solid var(--line-2); background: var(--card); font-weight: 400; }
-.ar-log table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-.ar-log th, .ar-log td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
-.ar-log th { font-size: 12px; color: var(--muted); }
 
 /* Admin → Look: each option shows a small strip of the bar it would give. */
 .looks { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0 18px 4px; }
