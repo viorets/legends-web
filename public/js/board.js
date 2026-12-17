@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { openExport, downloadPng, confirmBoard } from './export.js';
 import { partyMap, changes, noSupport, SUPPORT, CLASS_CODES } from './logic.js';
-import { filterBar, wireFilters, matches, filtering } from './filters.js';
+import { filterBar, wireFilters, matches } from './filters.js';
 
 export const STAR = '<svg class="star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L1.3 7.8l6.1-.7z"/></svg>';
 const WAR = { woe: 'WoE', woc: 'WoC' };
@@ -85,7 +85,6 @@ export function renderBoard(view, war) {
       <span class="sp"></span><button class="btn ${b.done ? 'ghost' : 'okb'}" id="done">${b.done ? 'Cancel confirmation' : 'Confirm Party'}</button>
       <button class="btn ghost" id="paste">Paste absences</button>
       <button class="btn ghost" id="railbtn" aria-controls="rail" aria-expanded="${railOpen}">Classes · Unassigned (${need.length})${lacking.size ? `<span class="vh">, ${lacking.size} parties need ${SUPPORT.join(' or ')}</span>` : ''}</button></div>
-    ${filterBar()}
     ${b.done ? '<p class="locknote">Parties are confirmed and locked. Cancel the confirmation to edit, then confirm again: each confirmation saves a new image to Google Drive.</p>' : ''}
     <p class="hint legend"><b>Alt</b> is a class the player can play but did not mark as preferred.<span class="kbd"> Arrow keys move between slots, Delete clears one.</span></p>
     ${b.zones.length > 1 ? `<nav class="zjump" aria-label="Zones">${b.zones.map((z, zi) => `<button data-jump="${zi}">${esc(z.name)}</button>`).join('')}</nav>` : ''}
@@ -94,7 +93,7 @@ export function renderBoard(view, war) {
     <aside class="rail" id="rail" tabindex="-1" aria-label="Classes by zone, unassigned and absent members">
       <header><h2>Classes by zone</h2><button class="x" id="railx" aria-label="Close panel">${CLOSE}</button></header>
       ${classes}
-      <h2>Unassigned <span id="needn">${need.length}</span></h2>
+      <h2>Unassigned <span>${need.length}</span></h2>
       <p class="hint">Active, not absent, not in a party${war === 'woc' ? '. Mercenaries cannot join WoC.' : '.'} Drag onto a slot, or open a slot to pick.</p>
       <ul class="need">${need.map(([no, m]) => `<li draggable="true" data-no="${esc(no)}"><span class="no">#${esc(no)}</span>
         <span class="nm">${esc(m.ign)}</span><span class="ty">${esc(m.type)}</span>
@@ -159,13 +158,6 @@ export function renderBoard(view, war) {
   document.getElementById('post').onclick = () => openExport(war);
   document.getElementById('dlpng').onclick = (e) => downloadPng(war, e.currentTarget);
   wireDrag(view, war);
-  // Filters dim the players that do not match (slots keep their place) and hide them from Unassigned.
-  wireFilters(view, () => {
-    const on = filtering(); let n = 0;
-    q('.slot:not(.empty)').forEach((el) => { const s = b.slots[el.dataset.k]; el.classList.toggle('dim', on && !matches(S.members[s.no], s.job)); });
-    q('.need:not(.away) li[data-no]').forEach((li) => { li.hidden = !matches(S.members[li.dataset.no]); n += !li.hidden; });
-    view.querySelector('#needn').textContent = on ? `${n} of ${need.length}` : need.length;
-  });
   // A live update from another officer redraws the board; keep keyboard focus on the same slot.
   if (focusKey) view.querySelector(`.slot[data-k="${focusKey}"]`)?.focus({ preventScroll: true });
 }
@@ -204,12 +196,13 @@ function openPicker(war, key) {
     ${cm ? `<div class="cur"><span><b>${esc(cm.ign)}</b> now plays</span><span class="jobs">${jobs(cur.no, cm, cur.job)}</span>
       <button class="btn ghost sm" id="clear">Clear slot</button></div>` : ''}
     <label class="pk-l" for="pk-q">Find a member by name, number, class or inheritance skill</label><input type="search" id="pk-q" autocomplete="off">
-    <ul class="mlist">${rows.map((r) => `<li class="${r.where ? 'taken' : ''}" data-search="${esc([r.no, ...memberKeys(r.m), ...(r.m.inherit || []).map(nameKey),
+    ${filterBar()}
+    <ul class="mlist">${rows.map((r) => `<li class="${r.where ? 'taken' : ''}" data-no="${esc(r.no)}" data-search="${esc([r.no, ...memberKeys(r.m), ...(r.m.inherit || []).map(nameKey),
       ...(r.m.jobs || []).flatMap((j) => [nameKey(j.normalize('NFD').replace(/[̀-ͯ]/g, '')), CLASS_CODES[j]].filter(Boolean))].join(' '))}">
       <button type="button" class="mrow" data-no="${esc(r.no)}"${r.where ? ' disabled' : ''}><span class="no">#${esc(r.no)}</span><span class="nm">${esc(r.m.ign)}</span>
       <span class="inh">${(r.m.inherit || []).map((s) => skillImg(s, 18)).join('')}</span><span class="st">${[r.m.type, r.where && `in ${r.where}`, r.away && 'absent'].filter(Boolean).map(esc).join(' · ')}</span></button>
       <span class="jobs">${jobs(r.no, r.m, undefined, r.where)}</span></li>`).join('')}</ul>
-    <p class="empty-note" id="pk-none" hidden>No member matches. Search by in-game name or number, or add the player in Members.</p>`;
+    <p class="empty-note" id="pk-none" hidden>No member matches. Change the search or filters, or add the player in Members.</p>`;
   document.body.append(dlg); dlg.showModal();
   const close = () => { dlg.close(); dlg.remove(); };
   dlg.addEventListener('close', () => dlg.remove());
@@ -221,9 +214,18 @@ function openPicker(war, key) {
   const input = dlg.querySelector('input');
   input.oninput = () => {
     const t = nameKey(input.value); const n = input.value.trim().replace(/^#/, '').toLowerCase();
-    dlg.querySelectorAll('.mlist li').forEach((li) => { li.hidden = !!input.value && !li.dataset.search.split(' ').some((w, i) => (i ? w.includes(t) : w.toLowerCase() === n)); });
+    dlg.querySelectorAll('.mlist li').forEach((li) => {
+      li.hidden = (!!input.value && !li.dataset.search.split(' ').some((w, i) => (i ? w.includes(t) : w.toLowerCase() === n))) || !matches(S.members[li.dataset.no]);
+    });
     dlg.querySelector('#pk-none').hidden = !!dlg.querySelector('.mlist li:not([hidden])');
   };
+  // Filter bar (Classes · Inheritance skills · Type) narrows the list together with the search.
+  wireFilters(dlg, input.oninput);
+  // Escape with a filter list open closes only that list, not the whole picker.
+  dlg.addEventListener('keydown', (e) => {
+    const open = dlg.querySelector('.fbar details.msel[open]');
+    if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); open.open = false; open.querySelector('summary').focus(); }
+  }, true);
   input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); dlg.querySelector('.mlist li:not([hidden]) .mrow:not(:disabled)')?.click(); } };
   input.focus();
 }

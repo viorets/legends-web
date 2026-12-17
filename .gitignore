@@ -8,3 +8,4 @@ tools/out/
 .firebase/
 __pycache__/
 tests/e2e/shots/
+/shots/

@@ -1,7 +1,7 @@
-// Filter bar for the WoE/WoC boards and Members (copied from TUSU Finance Feedback's Organizations list):
+// Filter bar for the WoE/WoC slot picker and Members (copied from TUSU Finance Feedback's Organizations list):
 // one button per field (Classes · Inheritance skills · Type), each a picker with Choose all / Clear all; a button in use
 // turns orange with its count; one chip per choice (× removes it) and "Clear filters". One open at a time; Esc or a
-// click outside closes it. The choice is shared by both boards and Members and kept on this device.
+// click outside closes it. The choice is shared by the picker and Members and kept on this device.
 import { S, CLOSE, esc, icon, SKILLS } from './data.js';
 import { memberMatch } from './logic.js';
 
@@ -17,7 +17,6 @@ const FIELDS = {
 };
 
 export const matches = (m, job) => memberMatch(F, m, job);
-export const filtering = () => Object.keys(EMPTY).some((k) => F[k].length);
 
 export const filterBar = () => `<div class="fbar" role="group" aria-label="Filters"><span class="fbar-k">Filter</span>
   ${Object.entries(FIELDS).map(([k, f]) => `<details class="msel" data-fk="${k}"><summary>${f.label}<small></small></summary><div class="msel-body">
@@ -25,8 +24,7 @@ export const filterBar = () => `<div class="fbar" role="group" aria-label="Filte
     ${f.opts().map(([v, t, pic = '']) => `<label class="msel-opt"><input type="checkbox" data-f="${k}" value="${esc(v)}">${pic}${esc(t)}</label>`).join('')}</div></details>`).join('')}
   </div><div class="fchips" aria-live="polite"></div>`;
 
-/** Wire the bar inside `root`; `apply` re-runs the page's own filtering. Listeners sit on the bar itself, since the
- *  board redraws on every live update. shortcut: a live update closes an open picker; keep state outside if that annoys. */
+/** Wire the bar inside `root`; `apply` re-runs the page's own filtering. Listeners sit on the bar itself. */
 export function wireFilters(root, apply) {
   const bar = root.querySelector('.fbar'); const chips = root.querySelector('.fchips');
   const paint = () => {
