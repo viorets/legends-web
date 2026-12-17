@@ -28,9 +28,14 @@ const ok = (c, m) => { console.log(c ? 'PASS' : 'FAIL', m); if (!c) process.exit
   await page.evaluate(async (no) => { const f = await import('/js/firebase.js'); await f.updateDoc(f.doc(f.db, 'members', no), { active: false }); }, off);
   await page.goto('http://127.0.0.1:5000/#/woe'); await page.waitForSelector('.party');
   ok(!(await page.$('.board .fbar')), 'board itself has no filter bar');
+  const away = await page.$eval('.need li[draggable]', (li) => li.dataset.no);
+  await page.click(`[data-absent="${away}"]`); await page.waitForTimeout(800);
   await page.click('.slot.empty'); await page.waitForSelector('dialog.picker .fbar');
+  ok(await page.$eval(`dialog.picker .mlist li[data-no="${away}"] .mrow`, (b) => b.disabled) && await page.$$eval(`dialog.picker .mlist li[data-no="${away}"] .job`, (j) => j.every((x) => x.disabled)),
+    `absent #${away} is listed but cannot be picked`);
   ok(await page.$$eval('dialog.picker .fchips .fpill', (c) => c.length) === 2, 'slot picker keeps the same filters');
   const vis = await page.$$eval('dialog.picker .mlist li:not([hidden])', (l) => l.length);
+  // (the absent member stays listed, so the filtered count is unchanged)
   const allRows = await page.$$eval('dialog.picker .mlist li', (l) => l.length);
   ok(vis === want - 1, `picker: SUP + Remove Buff -> ${vis} of ${allRows} members (expected ${want - 1}: #${off} is inactive)`);
   const inactive = await S('Object.entries(S.members).filter(([, m]) => m.active === false).map(([no]) => no)');

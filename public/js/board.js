@@ -186,7 +186,8 @@ function openPicker(war, key) {
   const jobs = (no, m, current, taken) => m.jobs.map((j) => `<button type="button" class="job${j === current ? ' on' : ''}"${taken ? ' disabled' : ''}${current !== undefined ? ` aria-pressed="${j === current}"` : ''} data-no="${esc(no)}" data-job="${esc(j)}"
       title="${esc(j)}${prefFor(m, war).includes(j) ? ' (preferred)' : ''}" aria-label="${esc(m.ign)} as ${esc(j)}"><img src="${icon(j)}" alt="" width="26" height="26">${prefFor(m, war).includes(j) ? STAR : ''}</button>`).join('')
     || '<span class="hint">No classes recorded. Add them in Members.</span>';
-  // Inactive members (Members → Active off) cannot be picked; one already in this slot still shows above as "now plays".
+  // Absent members are listed but cannot be picked (Not absent in the side panel first). Inactive members (Members →
+  // Active off) are left out; one already in this slot still shows above as "now plays".
   const rows = Object.entries(S.members).filter(([no, m]) => m.active !== false && !(war === 'woc' && isMerc(no)))
     .map(([no, m]) => ({ no, m, where: placed[no]?.map((k) => `Party ${k.split('_')[0]}`).join(', '), away: absent.has(no) }))
     .sort((a, c) => (!!a.where - !!c.where) || (a.away - c.away) || sortNo(a.no, c.no));
@@ -198,11 +199,11 @@ function openPicker(war, key) {
       <button class="btn ghost sm" id="clear">Clear slot</button></div>` : ''}
     <label class="pk-l" for="pk-q">Find a member by name, number, class or inheritance skill</label><input type="search" id="pk-q" autocomplete="off">
     ${filterBar()}
-    <ul class="mlist">${rows.map((r) => `<li class="${r.where ? 'taken' : ''}" data-no="${esc(r.no)}" data-search="${esc([r.no, ...memberKeys(r.m), ...(r.m.inherit || []).map(nameKey),
+    <ul class="mlist">${rows.map((r) => `<li class="${r.where || r.away ? 'taken' : ''}" data-no="${esc(r.no)}" data-search="${esc([r.no, ...memberKeys(r.m), ...(r.m.inherit || []).map(nameKey),
       ...(r.m.jobs || []).flatMap((j) => [nameKey(j.normalize('NFD').replace(/[̀-ͯ]/g, '')), CLASS_CODES[j]].filter(Boolean))].join(' '))}">
-      <button type="button" class="mrow" data-no="${esc(r.no)}"${r.where ? ' disabled' : ''}><span class="no">#${esc(r.no)}</span><span class="nm">${esc(r.m.ign)}</span>
+      <button type="button" class="mrow" data-no="${esc(r.no)}"${r.where || r.away ? ' disabled' : ''}><span class="no">#${esc(r.no)}</span><span class="nm">${esc(r.m.ign)}</span>
       <span class="inh">${(r.m.inherit || []).map((s) => skillImg(s, 18)).join('')}</span><span class="st">${[r.m.type, r.where && `in ${r.where}`, r.away && 'absent'].filter(Boolean).map(esc).join(' · ')}</span></button>
-      <span class="jobs">${jobs(r.no, r.m, undefined, r.where)}</span></li>`).join('')}</ul>
+      <span class="jobs">${jobs(r.no, r.m, undefined, r.where || r.away)}</span></li>`).join('')}</ul>
     <p class="empty-note" id="pk-none" hidden>No member matches. Change the search or filters, or add the player in Members.</p>`;
   document.body.append(dlg); dlg.showModal();
   const close = () => { dlg.close(); dlg.remove(); };

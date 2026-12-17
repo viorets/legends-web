@@ -9,3 +9,4 @@ tools/out/
 __pycache__/
 tests/e2e/shots/
 /shots/
+.wrangler/
