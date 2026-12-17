@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "test:rules": "firebase emulators:exec --only firestore \"node --test tests/*.test.mjs\"",
-    "dev": "firebase emulators:start --project demo-legends"
+    "dev": "firebase emulators:start --project demo-legends",
+    "e2e": "firebase emulators:exec --project demo-legends \"node tests/e2e/run.cjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
     "firebase": "^11.0.2",
-    "firebase-tools": "^14.0.0"
+    "firebase-tools": "^14.0.0",
+    "playwright": "1.66.0"
   }
 }

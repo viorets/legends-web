@@ -1,10 +1,11 @@
-import { db, doc, updateDoc, runTransaction } from './firebase.js';
+import { db, doc, updateDoc, runTransaction, deleteField } from './firebase.js';
 import {
   S, CLOSE, esc, icon, nameKey, skillImg, memberKeys, isMerc, sortNo, parties, placements, prefFor, defaultJob, stillNeeded, nextWar,
   setSlot, clearSlot, moveSlot, setAbsent, toast,
 } from './data.js';
-import { openExport, downloadPng } from './export.js';
+import { openExport, downloadPng, confirmBoard } from './export.js';
 import { partyMap, changes, noSupport, SUPPORT, CLASS_CODES } from './logic.js';
+import { filterBar, wireFilters, matches, filtering } from './filters.js';
 
 export const STAR = '<svg class="star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L1.3 7.8l6.1-.7z"/></svg>';
 const WAR = { woe: 'WoE', woc: 'WoC' };
@@ -80,16 +81,20 @@ export function renderBoard(view, war) {
   view.innerHTML = `<div class="board-wrap"><section class="board" data-war="${war}">
     <div class="bar"><h1>${WAR[war]} · ${fmtDate(nextWar(war))}</h1>
       <p class="counts">${nPlaced} placed · ${need.length} unassigned · ${absent.size} absent${nChanged ? ` · <b class="chg">${nChanged} change${nChanged > 1 ? 's' : ''} since last post</b>` : ''}</p>
-      <span class="sp"></span><button class="btn ghost" id="paste">Paste absences</button>
+      ${b.done ? `<p class="donenote">✓ Confirmed by ${esc(b.done.by || 'someone')}, ${fmtDate(new Date(b.done.t))} ${new Date(b.done.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</p>` : ''}
+      <span class="sp"></span><button class="btn ${b.done ? 'ghost' : 'okb'}" id="done">${b.done ? 'Cancel confirmation' : 'Confirm Party'}</button>
+      <button class="btn ghost" id="paste">Paste absences</button>
       <button class="btn ghost" id="railbtn" aria-controls="rail" aria-expanded="${railOpen}">Classes · Unassigned (${need.length})${lacking.size ? `<span class="vh">, ${lacking.size} parties need ${SUPPORT.join(' or ')}</span>` : ''}</button></div>
+    ${filterBar()}
+    ${b.done ? '<p class="locknote">Parties are confirmed and locked. Cancel the confirmation to edit, then confirm again: each confirmation saves a new image to Google Drive.</p>' : ''}
     <p class="hint legend"><b>Alt</b> is a class the player can play but did not mark as preferred.<span class="kbd"> Arrow keys move between slots, Delete clears one.</span></p>
     ${b.zones.length > 1 ? `<nav class="zjump" aria-label="Zones">${b.zones.map((z, zi) => `<button data-jump="${zi}">${esc(z.name)}</button>`).join('')}</nav>` : ''}
-    ${zones || '<p class="empty-note">No zones yet. Add one to start, or import the sheet from Admin.</p>'}
-    <button class="btn ghost" id="addzone">Add zone</button></section>
+    <div class="zones"${b.done ? ' inert' : ''}>${zones || '<p class="empty-note">No zones yet. Add one to start, or import the sheet from Admin.</p>'}
+    <button class="btn ghost" id="addzone">Add zone</button></div></section>
     <aside class="rail" id="rail" tabindex="-1" aria-label="Classes by zone, unassigned and absent members">
       <header><h2>Classes by zone</h2><button class="x" id="railx" aria-label="Close panel">${CLOSE}</button></header>
       ${classes}
-      <h2>Unassigned <span>${need.length}</span></h2>
+      <h2>Unassigned <span id="needn">${need.length}</span></h2>
       <p class="hint">Active, not absent, not in a party${war === 'woc' ? '. Mercenaries cannot join WoC.' : '.'} Drag onto a slot, or open a slot to pick.</p>
       <ul class="need">${need.map(([no, m]) => `<li draggable="true" data-no="${esc(no)}"><span class="no">#${esc(no)}</span>
         <span class="nm">${esc(m.ign)}</span><span class="ty">${esc(m.type)}</span>
@@ -129,6 +134,20 @@ export function renderBoard(view, war) {
   q('[data-absent]').forEach((el) => { el.onclick = () => setAbsent(war, (a) => [...a, el.dataset.absent]).catch(fail); });
   q('[data-back]').forEach((el) => { el.onclick = () => setAbsent(war, (a) => a.filter((no) => no !== el.dataset.back)).catch(fail); });
   q('[data-mark]').forEach((el) => { el.onclick = () => updateDoc(doc(db, 'boards', war), { [`noMark.${el.dataset.mark}`]: el.getAttribute('aria-pressed') === 'true' }).catch(fail); });
+  // Confirm Party (one per board, shared live): locks the parties (the rules refuse slot and zone edits too) and sends the
+  // image to Google Drive. Export and Discord work either way.
+  view.querySelector('#done').onclick = async (e) => {
+    const btn = e.currentTarget;
+    if (b.done) {
+      if (confirm(`Cancel the ${WAR[war]} confirmation so the parties can be edited? Confirm again afterwards to save a new image to Drive.`)) {
+        updateDoc(doc(db, 'boards', war), { done: deleteField() }).catch(fail);
+      }
+      return;
+    }
+    btn.disabled = true; btn.textContent = 'Confirming…';
+    try { await confirmBoard(war); toast(`${WAR[war]} confirmed. The image goes to Google Drive within about 5 minutes.`); }
+    catch (x) { toast(`Not confirmed: ${x.message}`, 'error'); btn.disabled = false; btn.textContent = 'Confirm Party'; }
+  };
   q('[data-label]').forEach((el) => { el.onclick = () => editLabel(war, el.dataset.label); });
   q('[data-zname]').forEach((el) => { el.onclick = () => renameZone(war, +el.dataset.zname); });
   q('[data-addp]').forEach((el) => { el.onclick = () => resize(war, +el.dataset.addp, +1); });
@@ -140,6 +159,13 @@ export function renderBoard(view, war) {
   document.getElementById('post').onclick = () => openExport(war);
   document.getElementById('dlpng').onclick = (e) => downloadPng(war, e.currentTarget);
   wireDrag(view, war);
+  // Filters dim the players that do not match (slots keep their place) and hide them from Unassigned.
+  wireFilters(view, () => {
+    const on = filtering(); let n = 0;
+    q('.slot:not(.empty)').forEach((el) => { const s = b.slots[el.dataset.k]; el.classList.toggle('dim', on && !matches(S.members[s.no], s.job)); });
+    q('.need:not(.away) li[data-no]').forEach((li) => { li.hidden = !matches(S.members[li.dataset.no]); n += !li.hidden; });
+    view.querySelector('#needn').textContent = on ? `${n} of ${need.length}` : need.length;
+  });
   // A live update from another officer redraws the board; keep keyboard focus on the same slot.
   if (focusKey) view.querySelector(`.slot[data-k="${focusKey}"]`)?.focus({ preventScroll: true });
 }

@@ -1,6 +1,6 @@
 import { db, collection, query, where, getDocs } from './firebase.js';
-import { S, esc, toast, isoDate } from './data.js';
-import { absenceReport } from './logic.js';
+import { S, esc, toast } from './data.js';
+import { absenceReport, isoDate, bangkokToday } from './logic.js';
 import { fontCSS, download } from './export.js';
 
 // Monthly absence report, styled after page 1 of the guild's Canva "LEGENDS TOP 600" poster.
@@ -10,7 +10,7 @@ const BG = { black: 'Black', ember: 'Ember gradient' };
 const BG_KEY = 'legends.reportBg';
 const monthName = (m) => new Date(`${m}-01T12:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 const day = (iso) => String(+iso.slice(8));
-const today = () => isoDate(new Date());
+const today = () => isoDate(bangkokToday());
 let month = today().slice(0, 7);
 let records = null;
 
@@ -21,7 +21,7 @@ if (!document.getElementById('montserrat')) {
 
 async function load(m) {
   const q = query(collection(db, 'absences'), where('date', '>=', `${m}-01`), where('date', '<=', `${m}-31`));
-  records = (await getDocs(q)).docs.map((d) => d.data());
+  return (await getDocs(q)).docs.map((d) => d.data());
 }
 
 // Column heading above that war's field; today's war is not "missing" yet, LEAVE BOT posts at 17:00.
@@ -44,8 +44,12 @@ export async function renderAbsences(view) {
   const bg = localStorage.getItem(BG_KEY) || 'black';
   // Reloaded on every visit so absences marked since then show up.
   if (!view.querySelector('#ar')) view.innerHTML = '<p class="loading">Loading absences…</p>';
-  try { await load(month); } catch (e) { view.innerHTML = `<p class="err" role="alert">Could not load absences: ${esc(e.message)}</p>`; return; }
-  if (location.hash !== '#/absences') return; // the officer moved on while it loaded
+  const m = month;
+  let got;
+  try { got = await load(m); } catch (e) { view.innerHTML = `<p class="err" role="alert">Could not load absences: ${esc(e.message)}</p>`; return; }
+  // The officer moved on, or picked another month, while this one loaded.
+  if (location.hash !== '#/absences' || m !== month) return;
+  records = got;
   view.innerHTML = `<section class="absences">
     <div class="bar"><h1>Absences</h1><span class="sp"></span>
       <label>Month <input type="month" id="ar-m" value="${month}" max="${today().slice(0, 7)}"></label>

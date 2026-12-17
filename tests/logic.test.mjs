@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { nameKey, partyMap, snapshot, changes, issues, freeNos, noSupport, absenceReport, warDays } from '../public/js/logic.js';
+import { nameKey, partyMap, snapshot, changes, issues, freeNos, noSupport, absenceReport, warDays, nextWar, currentAbsent, isoDate } from '../public/js/logic.js';
 
 test('freeNos keeps Thai 1-100, English 101+, mercenaries M', () => {
   const m = { 1: {}, 3: {}, 100: {}, 101: {}, 105: {}, M2: {} };
@@ -66,6 +66,19 @@ test('the monthly email script counts absences the same way as the app', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(gs.absenceReport(recs, { M1: { ign: 'Merc' } }, '2026-11'))), absenceReport(recs, { M1: { ign: 'Merc' } }, '2026-11'));
 });
 
+test('war dates follow Bangkok time, and last war\'s absent list no longer counts', () => {
+  // Sunday 27 Dec 2026 13:00 in New York is already Monday 01:00 in Bangkok: WoC is over, the next one is 3 Jan.
+  const nyAfternoon = new Date('2026-12-27T18:00:00Z');
+  assert.equal(isoDate(nextWar('woc', nyAfternoon)), '2027-01-03');
+  assert.equal(isoDate(nextWar('woe', nyAfternoon)), '2026-12-31');
+  const thu = new Date('2026-12-17T03:00:00Z'); // Thursday 10:00 in Bangkok: today's WoE
+  assert.equal(isoDate(nextWar('woe', thu)), '2026-12-17');
+  assert.deepEqual(currentAbsent({ absent: ['115'], absentFor: '2026-12-17' }, 'woe', thu), ['115']);
+  assert.deepEqual(currentAbsent({ absent: ['115'], absentFor: '2026-12-10' }, 'woe', thu), []); // kept from last week
+  assert.deepEqual(currentAbsent({ absent: ['115'] }, 'woe', thu), []); // saved before lists had a date
+  assert.deepEqual(currentAbsent(undefined, 'woe', thu), []);
+});
+
 test('LEAVE BOT summaries are read by member number', () => {
   const code = readFileSync(new URL('../tools/absence-report/Code.js', import.meta.url), 'utf8');
   const { parseLeave } = vm.runInNewContext(`${code}; ({ parseLeave })`);
@@ -99,4 +112,16 @@ test('nameKey matches decorated names and never matches pure symbols', () => {
   assert.equal(nameKey('•Stepp¥•'), 'stepp');
   assert.equal(nameKey('ไอดีไก่★'), 'ไอดีไก่');
   assert.equal(nameKey('♡'), '');
+});
+
+test('memberMatch: fields combine with AND, ticks in one field with OR, tiers ignored', async () => {
+  const { memberMatch } = await import('../public/js/logic.js');
+  const F = (o) => ({ classes: [], skills: [], types: [], ...o });
+  const m = { jobs: ['Ellinia', 'Saint'], inherit: ['Heal II', 'Bless'], type: 'SUP' };
+  assert.ok(memberMatch(F({}), m) && memberMatch(F({}), undefined));
+  assert.ok(memberMatch(F({ classes: ['Saint', 'Rogue'] }), m));
+  assert.ok(!memberMatch(F({ classes: ['Saint'] }), m, 'Ellinia')); // slot plays Ellinia
+  assert.ok(memberMatch(F({ skills: ['Heal'], types: ['SUP'] }), m));
+  assert.ok(!memberMatch(F({ skills: ['Heal'], types: ['DPS'] }), m));
+  assert.ok(memberMatch(F({ types: [''] }), { jobs: [] }) && !memberMatch(F({ types: ['SUP'] }), undefined));
 });

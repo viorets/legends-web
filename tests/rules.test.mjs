@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, getDocs, setDoc, deleteDoc, collection } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, deleteDoc, collection, updateDoc, deleteField } from 'firebase/firestore';
 
 let env;
 const as = (email) => env.authenticatedContext(email, { email, email_verified: true }).firestore();
@@ -42,6 +42,18 @@ test('admins (bootstrap and listed) manage users and config', async () => {
   await assertSucceeds(setDoc(doc(as('minimint4321@gmail.com'), 'users/new@gmail.com'), { username: 'n', role: 'editor' }));
   await assertSucceeds(setDoc(doc(as('Minimint4321@gmail.com'), 'config/discord'), { webhookUrl: 'x' }));
   await assertSucceeds(deleteDoc(doc(as('admin2@gmail.com'), 'users/new@gmail.com')));
+});
+
+test('a confirmed board is locked until the confirmation is cancelled', async () => {
+  const db = as('editor@gmail.com');
+  await assertSucceeds(setDoc(doc(db, 'boards/woc'), { slots: {}, absent: [] }));
+  await assertSucceeds(updateDoc(doc(db, 'boards/woc'), { done: { by: 'x', t: 1 } }));
+  await assertFails(updateDoc(doc(db, 'boards/woc'), { 'slots.1_1': { no: '2', job: 'Saint' } }));
+  await assertFails(setDoc(doc(db, 'boards/woc'), { slots: { '1_1': { no: '2' } } }));
+  await assertSucceeds(updateDoc(doc(db, 'boards/woc'), { absent: ['3'], absentFor: '2026-12-20' }));
+  await assertSucceeds(updateDoc(doc(db, 'boards/woc'), { done: deleteField() }));
+  await assertSucceeds(updateDoc(doc(db, 'boards/woc'), { 'slots.1_1': { no: '2', job: 'Saint' } }));
+  await assertSucceeds(setDoc(doc(db, 'confirmed/woc'), { parts: 1 }));
 });
 
 test('pictures over the size limit are refused', async () => {

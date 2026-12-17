@@ -1,0 +1,35 @@
+const { ROOT, TMP } = require('./paths.cjs');
+const { chromium } = require('playwright');
+const ok = (c, m) => { console.log(c ? 'ok' : 'FAIL', m); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await chromium.launch({ channel: 'chrome' }); const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept(d.defaultValue()));
+  await page.goto('http://127.0.0.1:5000/'); await page.waitForSelector('#signin');
+  await page.evaluate(async () => {
+    const { auth } = await import('/js/firebase.js');
+    const { GoogleAuthProvider, signInWithCredential } = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
+    await signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: 'mint', email: 'minimint4321@gmail.com', email_verified: true, name: 'Mint' })));
+  });
+  await page.goto('http://127.0.0.1:5000/#/admin'); await page.waitForSelector('#seed', { state: 'attached' });
+  await page.setInputFiles('#seed', ROOT + 'tools/out/seed.json'); await page.waitForTimeout(3000);
+  await page.goto('http://127.0.0.1:5000/#/woe'); await page.waitForSelector('.slot.empty');
+  const placedNo = await page.evaluate(async () => (await import('/js/data.js')).S.boards.woe.slots['1_1'].no);
+  const emptyKey = await page.getAttribute('.slot.empty', 'data-k');
+  await page.click('.slot.empty'); await page.waitForSelector('dialog.picker');
+  ok(await page.$(`dialog.picker .mrow[data-no="${placedNo}"]:disabled`), `#${placedNo} (in Party 1) is disabled in the picker`);
+  ok(await page.$(`dialog.picker .job[data-no="${placedNo}"]:disabled`), 'and so are their class buttons');
+  ok(await page.$('dialog.picker .mrow:not(:disabled)'), 'unplaced members stay selectable');
+  const ign = await page.evaluate(async (no) => (await import('/js/data.js')).S.members[no].ign, placedNo);
+  await page.fill('dialog.picker input', ign);
+  const enabled = await page.$$eval('dialog.picker .mlist li:not([hidden]) .mrow:not(:disabled)', (x) => x.length);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(800);
+  ok(enabled > 0 || await page.$('dialog.picker[open]'), `Enter on "${ign}" (placed) picks nothing; other enabled matches: ${enabled}`);
+  await page.screenshot({ path: ROOT + '.impeccable/review/picker-taken.png' });
+  await page.click('dialog.picker .x');
+  const err = await page.evaluate(async ([k, no]) => { const { setSlot } = await import('/js/data.js'); try { await setSlot('woe', k, no, ''); return 'saved'; } catch (e) { return e.message; } }, [emptyKey, placedNo]);
+  ok(/already in Party 1/.test(err), 'save refuses a second slot: ' + err);
+  const jobChange = await page.evaluate(async () => { const { setSlot, S } = await import('/js/data.js'); const s = S.boards.woe.slots['1_1']; try { await setSlot('woe', '1_1', s.no, s.job); return 'saved'; } catch (e) { return e.message; } });
+  ok(jobChange === 'saved', 'changing the class in the same slot still works');
+  ok(!errors.length, 'no page errors ' + errors.join(' | '));
+  await b.close();
+})();

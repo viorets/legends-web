@@ -1,5 +1,6 @@
 import { auth, db, signIn, signOut, onAuthStateChanged, doc, collection, onSnapshot, getDoc, setDoc } from './firebase.js';
 import { S, esc, DEFAULT_CLASSES } from './data.js';
+import { currentAbsent } from './logic.js';
 import { renderBoard } from './board.js';
 import { renderMembers } from './members.js';
 import { renderAdmin } from './admin.js';
@@ -66,7 +67,8 @@ onAuthStateChanged(auth, async (user) => {
   }, fail));
   for (const war of ['woe', 'woc']) {
     unsubs.push(onSnapshot(doc(db, 'boards', war), (d) => {
-      S.boards[war] = { zones: [], labels: {}, slots: {}, absent: [], ...d.data() };
+      // Last war's absent list is not shown; the next change starts a fresh list for the coming war.
+      S.boards[war] = { zones: [], labels: {}, slots: {}, ...d.data(), absent: currentAbsent(d.data(), war) };
       // A new project has no boards yet; create the doc so slot and zone edits have something to update.
       if (!d.exists() && !d.metadata.fromCache) setDoc(d.ref, { created: Date.now() }, { merge: true }).catch(() => {});
       rerender(war);

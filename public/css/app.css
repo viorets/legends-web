@@ -355,6 +355,9 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
   .x, .job, .party .mk { min-width: 44px; min-height: 44px; }
   .link, .tabs a { display: inline-flex; align-items: center; }
   .legend .kbd { display: none; }
+  .msel > summary, .msel-opt { min-height: 44px; display: flex; align-items: center; }
+  .fbar .msel { position: static; }
+  .fbar .msel-body { left: 0; right: 0; min-width: 0; }
 }
 
 /* Below 1180px five parties no longer fit beside the panel, so it opens over the board instead of squeezing it. */
@@ -391,3 +394,28 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
   .medit .cols { grid-template-columns: 1fr; }
   .picrow { grid-template-columns: 1fr repeat(3, 80px); }
 }
+
+/* Filter bar (boards and Members): pill buttons that open a checklist; in use = orange with a count; chips below. */
+.fbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.fbar-k { font-size: 13px; color: var(--muted); }
+.msel { position: relative; }
+.msel > summary { list-style: none; padding: 6px 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--card); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.msel > summary::-webkit-details-marker { display: none; }
+.msel > summary::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-3px) rotate(45deg); opacity: .6; }
+.msel.on > summary { background: var(--orange-ink); border-color: var(--orange-ink); color: #fff; }
+.msel-body { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 220px; max-height: 340px; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .18); padding: 8px; display: flex; flex-direction: column; }
+.msel-acts { display: flex; gap: 6px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.msel-opt { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 6px; white-space: nowrap; }
+.msel-opt:hover { background: var(--orange-tint); }
+.msel-opt input { accent-color: var(--orange-ink); width: 16px; height: 16px; }
+.fchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 8px; }
+.fchips:empty { display: none; }
+.fpill { display: inline-flex; align-items: center; padding: 0 2px 0 10px; border-radius: 999px; background: var(--orange-tint); font-size: 13px; font-weight: 600; }
+.fpill .x { padding: 5px; }
+.fpill .x svg { width: 14px; height: 14px; }
+.slot.dim { opacity: .3; }
+
+/* Confirm Party: an officer marked the whole board final (live for everyone; never in the export). */
+.btn.okb { background: var(--ok); border-color: var(--ok); color: #fff; }
+.donenote { color: var(--ok); font-weight: 700; font-size: 13px; }
+.locknote { margin: 4px 0 8px; padding: 8px 12px; border-left: 4px solid var(--ok); background: #e9f4ec; font-size: 13px; font-weight: 600; }

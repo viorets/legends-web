@@ -85,18 +85,31 @@ export function download(blob, name) {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 const PART = 700000; const MAX_PARTS = 4; // base64 chars per doc (Firestore caps a doc at 1 MiB)
+const toB64 = (blob) => new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
+/** Add the image to `batch` as `col/id` (meta) plus `col/id_0..3` (base64 parts); unused parts are deleted. */
+function putChunks(batch, col, id, b64, meta) {
+  const parts = Math.ceil(b64.length / PART);
+  if (parts > MAX_PARTS) throw new Error('Image too large to store.');
+  for (let i = 0; i < MAX_PARTS; i++) {
+    const ref = doc(db, col, `${id}_${i}`);
+    if (i < parts) batch.set(ref, { data: b64.slice(i * PART, (i + 1) * PART) }); else batch.delete(ref);
+  }
+  batch.set(doc(db, col, id), { ...meta, parts });
+}
 /** Save the image where the guild bot can fetch it (Admin → Bot access). Skipped until an admin creates a bot key. */
 export async function publishForBot(war, blob, name) {
   const key = S.bot?.key; if (!key) return;
-  const b64 = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
-  const parts = Math.ceil(b64.length / PART);
-  if (parts > MAX_PARTS) throw new Error('Image too large for the bot copy.');
   const batch = writeBatch(db);
-  for (let i = 0; i < MAX_PARTS; i++) {
-    const ref = doc(db, 'botExports', `${key}_${war}_${i}`);
-    if (i < parts) batch.set(ref, { data: b64.slice(i * PART, (i + 1) * PART) }); else batch.delete(ref);
-  }
-  batch.set(doc(db, 'botExports', `${key}_${war}`), { war, fileName: name, parts, bytes: blob.size, at: Date.now(), by: S.me.username });
+  putChunks(batch, 'botExports', `${key}_${war}`, await toB64(blob), { war, fileName: name, bytes: blob.size, at: Date.now(), by: S.me.username });
+  await batch.commit();
+}
+/** Confirm Party: lock the board and store its image in one write. The Apps Script (tools/absence-report,
+ *  exportConfirmed) copies each new confirmation to the guild's Google Drive folder within about 5 minutes. */
+export async function confirmBoard(war) {
+  const blob = await renderPng(war); const name = fileName(war); const t = Date.now(); const by = S.me?.username || S.user?.email || '';
+  const batch = writeBatch(db);
+  putChunks(batch, 'confirmed', war, await toB64(blob), { war, fileName: name, bytes: blob.size, t, by });
+  batch.update(doc(db, 'boards', war), { done: { by, t } });
   await batch.commit();
 }
 const botFail = (e) => toast(`Image saved, but the bot copy failed: ${e.message}`, 'error');

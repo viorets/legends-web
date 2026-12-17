@@ -4,6 +4,7 @@ import {
 import { S, CLOSE, esc, icon, isMerc, sortNo, nameKey, memberKeys, toast, webp, SKILLS, skillImg, skillBase, skillTier } from './data.js';
 import { STAR } from './board.js';
 import { freeNos } from './logic.js';
+import { filterBar, wireFilters, matches } from './filters.js';
 
 let filter = { text: '', kind: 'all' };
 const KINDS = { all: 'All members', th: 'Thai (1–100)', en: 'English (101+)', merc: 'Mercenaries', inactive: 'Inactive', excluded: 'Excluded from reports' };
@@ -16,6 +17,7 @@ export function renderMembers(view) {
       <label>Search <input type="search" id="msearch" placeholder="Name, number or UID" value="${esc(filter.text)}"></label>
       <label>Show <select id="mkind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${k === filter.kind ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <button class="btn primary" id="madd">Add member</button></div>
+    ${filterBar()}
     <div class="table-wrap"><table><thead><tr><th scope="col">No</th><th scope="col">IGN</th><th scope="col">Classes <small>(E preferred for WoE, C preferred for WoC)</small></th>
       <th scope="col">Inheritance skills</th><th scope="col">Type</th><th scope="col">UID</th><th scope="col">LINE</th><th scope="col">Notes</th><th scope="col"><span class="vh">Edit</span></th></tr></thead>
       <tbody id="mrows"></tbody></table></div></section>`;
@@ -24,6 +26,7 @@ export function renderMembers(view) {
     const rows = Object.entries(S.members).filter(([no, m]) => {
       if (filter.kind === 'inactive' ? m.active !== false : filter.kind === 'excluded' ? !m.excludeFromReports
         : filter.kind !== 'all' && (KIND_OF(no) !== filter.kind || m.active === false)) return false;
+      if (!matches(m)) return false;
       return !raw || no.toLowerCase() === raw.toLowerCase() || (t && memberKeys(m).some((k) => k.includes(t))) || (m.uid || '').includes(raw)
         || (t.length > 2 && (m.inherit || []).some((s) => nameKey(s).includes(t)));
     }).sort(([a], [b]) => sortNo(a, b));
@@ -35,13 +38,13 @@ export function renderMembers(view) {
       <td class="inh">${(m.inherit || []).map((s) => skillImg(s, 24)).join('')}${m.inheritNote ? ` <small class="skt">${esc(m.inheritNote)}</small>` : ''}</td>
       <td>${esc(m.type)}</td><td class="num">${esc(m.uid)}</td><td>${esc(m.line)}</td><td class="notes">${esc(m.notes)}</td>
       <td><button class="btn ghost sm" data-edit="${esc(no)}" aria-label="Edit ${esc(m.ign)}">Edit</button></td></tr>`).join('')
-      || '<tr><td colspan="9" class="empty-note">No member matches. Clear the search or choose All members.</td></tr>';
+      || '<tr><td colspan="9" class="empty-note">No member matches. Clear the search and filters, or choose All members.</td></tr>';
     view.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => editMember(b.dataset.edit); });
   };
   view.querySelector('#msearch').oninput = (e) => { filter.text = e.target.value; draw(); };
   view.querySelector('#mkind').onchange = (e) => { filter.kind = e.target.value; draw(); };
   view.querySelector('#madd').onclick = () => editMember(null);
-  draw();
+  wireFilters(view, draw); // draws the rows
 }
 
 const noOptions = (kind) => freeNos(S.members, kind).map((n) => `<option>${n}</option>`).join('') || '<option value="">No free number</option>';

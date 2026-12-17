@@ -41,6 +41,24 @@ export function noSupport(b) {
   return Object.keys(has).filter((p) => !has[p]).sort((a, c) => a - c);
 }
 
+export const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// Wars run on Thai time, so "today" is the Bangkok calendar day whatever the officer's own clock says.
+export function bangkokToday(now = new Date()) {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(now).split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Next WoE (Thursday) or WoC (Sunday) date in Bangkok, today included. */
+export function nextWar(war, now = new Date()) {
+  const d = bangkokToday(now); const want = war === 'woe' ? 4 : 0;
+  d.setDate(d.getDate() + ((want - d.getDay() + 7) % 7));
+  return d;
+}
+
+// A board's absent list belongs to one war; once that war is past, the list no longer counts.
+export const currentAbsent = (b, war, now = new Date()) => (b && b.absentFor === isoDate(nextWar(war, now)) ? b.absent || [] : []);
+
 // War days of a month ('YYYY-MM'): Thursdays for WoE, Sundays for WoC.
 export function warDays(month, war) {
   const [y, m] = month.split('-').map(Number); const want = war === 'woe' ? 4 : 0; const out = [];
@@ -101,4 +119,15 @@ export function issues(b, members, war) {
   }
   for (const p of noSupport(b)) out.push(`Party ${p}: no ${SUPPORT.join(' or ')}.`);
   return out;
+}
+
+/** Filter bar: no field in use matches everyone; otherwise every field in use needs a hit (any ticked value).
+ *  On a board slot `job` is the class played there; elsewhere any class the member can play counts. */
+export function memberMatch(F, m, job) {
+  const used = F.classes.length || F.skills.length || F.types.length;
+  if (!used) return true;
+  if (!m) return false;
+  return (!F.classes.length || (job ? F.classes.includes(job) : (m.jobs || []).some((j) => F.classes.includes(j))))
+    && (!F.skills.length || (m.inherit || []).some((s) => F.skills.includes(s.replace(/ (I|II)$/, ''))))
+    && (!F.types.length || F.types.includes(m.type || ''));
 }

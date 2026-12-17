@@ -13,7 +13,34 @@ function install() {
   // Apps Script runs within ±15 min of the minute asked: ~17:05-17:35, then an 18:00 retry for a late post.
   [ScriptApp.WeekDay.THURSDAY, ScriptApp.WeekDay.SUNDAY].forEach((d) => [[17, 20], [18, 15]].forEach(([h, m]) =>
     ScriptApp.newTrigger('importLeave').timeBased().onWeekDay(d).atHour(h).nearMinute(m).inTimezone(TZ).create()));
+  ScriptApp.newTrigger('exportConfirmed').timeBased().everyMinutes(5).create();
 }
+
+// Confirm Party in the app stores the party image in confirmed/{war} (+ _0.._3 base64 parts). Every 5 minutes a
+// confirmation newer than the last one copied is saved to that war's Drive folder.
+const DRIVE_FOLDERS = { woe: '11OJ8hRcRTESFk3NCMiHDay8rgEG3AsF7', woc: '1DTLmzfxjoZivrGjjcJ27tuErn-MBy2te' };
+function exportConfirmed() {
+  const props = PropertiesService.getScriptProperties();
+  ['woe', 'woc'].forEach((war) => {
+    const meta = readDoc(`confirmed/${war}`); if (!meta) return;
+    const key = `drive_${war}`;
+    if (+meta.t <= +(props.getProperty(key) || 0)) return;
+    let b64 = '';
+    for (let i = 0; i < +meta.parts; i++) b64 += readDoc(`confirmed/${war}_${i}`).data;
+    DriveApp.getFolderById(DRIVE_FOLDERS[war]).createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/png', meta.fileName));
+    props.setProperty(key, String(meta.t));
+  });
+}
+/** One Firestore document as plain values (strings and numbers only), or null when it does not exist. */
+function readDoc(path) {
+  const res = UrlFetchApp.fetch(`${API}/${path}`, { muteHttpExceptions: true,
+    headers: { Authorization: `Bearer ${ScriptApp.getOAuthToken()}`, 'x-goog-user-project': PROJECT } });
+  if (res.getResponseCode() === 404) return null;
+  if (res.getResponseCode() !== 200) throw new Error(`Firestore ${res.getResponseCode()}: ${res.getContentText().slice(0, 300)}`);
+  const f = JSON.parse(res.getContentText()).fields || {};
+  return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.doubleValue)]));
+}
+
 
 function dailyCheck() {
   const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
@@ -78,18 +105,22 @@ function importLeave() {
   const props = PropertiesService.getScriptProperties();
   const url = props.getProperty('LEAVE_PROXY_URL'); const key = props.getProperty('LEAVE_PROXY_KEY');
   if (!url || !key) throw new Error('Set LEAVE_PROXY_URL in Script properties and run newProxyKey() first.');
-  const last = props.getProperty('LEAVE_LAST_ID');
-  const res = UrlFetchApp.fetch(`${url.replace(/\/$/, '')}/?after=${last || ''}`, { headers: { 'x-key': key }, muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) throw new Error(`Discord ${res.getResponseCode()}: ${res.getContentText().slice(0, 300)}`);
   // Snowflake ids are numbers too big for JS; same length compares as text.
   const older = (a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
-  const msgs = JSON.parse(res.getContentText()).sort((a, b) => older(a.id, b.id));
-  for (const msg of msgs) {
-    for (const e of (msg.author && msg.author.bot && msg.embeds) || []) {
-      const got = parseLeave(e.title || '', e.description || '');
-      if (got && got.nos.length) writeLeave(got, Utilities.formatDate(new Date(msg.timestamp), TZ, 'yyyy-MM-dd'));
+  // Discord returns at most 50 per request, so keep asking until a page comes back short.
+  for (let page = 0; page < 40; page++) {
+    const last = props.getProperty('LEAVE_LAST_ID');
+    const res = UrlFetchApp.fetch(`${url.replace(/\/$/, '')}/?after=${last || ''}`, { headers: { 'x-key': key }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error(`Discord ${res.getResponseCode()}: ${res.getContentText().slice(0, 300)}`);
+    const msgs = JSON.parse(res.getContentText()).sort((a, b) => older(a.id, b.id));
+    for (const msg of msgs) {
+      for (const e of (msg.author && msg.author.bot && msg.embeds) || []) {
+        const got = parseLeave(e.title || '', e.description || '');
+        if (got && got.nos.length) writeLeave(got, Utilities.formatDate(new Date(msg.timestamp), TZ, 'yyyy-MM-dd'));
+      }
+      props.setProperty('LEAVE_LAST_ID', msg.id);
     }
-    props.setProperty('LEAVE_LAST_ID', msg.id);
+    if (msgs.length < 50 || !last) return; // the first run ever only takes the latest 50
   }
 }
 
@@ -104,10 +135,15 @@ function writeLeave({ war, nos, names }, date) {
       updateMask: { fieldPaths: ['war', 'date', 'by', ...nos.map((n) => `names.\`${n}\``)] },
       updateTransforms: [{ fieldPath: 'nos', appendMissingElements: list }, { fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] },
   ] });
-  // The board only holds the coming war, so only today's summary goes on it.
+  // The board only holds the coming war, so only today's summary goes on it. A list kept for an earlier war is
+  // replaced, not added to (same rule as currentAbsent in public/js/logic.js). updateTime stops a lost race with an officer.
   if (date === Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')) {
-    call(':commit', { writes: [{ transform: { document: `${base}/boards/${war}`, fieldTransforms: [{ fieldPath: 'absent', appendMissingElements: list }] },
-      currentDocument: { exists: true } }] });
+    const board = call(`/boards/${war}?mask.fieldPaths=absentFor`);
+    const same = board.fields && board.fields.absentFor && board.fields.absentFor.stringValue === date;
+    const name = `${base}/boards/${war}`; const pre = { updateTime: board.updateTime };
+    call(':commit', { writes: [same
+      ? { transform: { document: name, fieldTransforms: [{ fieldPath: 'absent', appendMissingElements: list }] }, currentDocument: pre }
+      : { update: { name, fields: { absent: { arrayValue: list }, absentFor: { stringValue: date } } }, updateMask: { fieldPaths: ['absent', 'absentFor'] }, currentDocument: pre }] });
   }
 }
 

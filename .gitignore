@@ -7,3 +7,4 @@ tools/out/
 *.log
 .firebase/
 __pycache__/
+tests/e2e/shots/
