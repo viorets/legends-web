@@ -175,6 +175,7 @@ test('boardJobs reads a war\'s classes from the board only while the board still
   // The coming war: the board as it stands.
   assert.deepEqual(boardJobs({ slots }, 'woe', '2026-12-24', fri).from, 'party board');
   assert.equal(boardJobs(null, 'woe', '2026-12-17', fri), null);
+});
 
 test('absenceReport drops members removed by hand and logs the removal', () => {
   const recs = [{ war: 'woc', date: '2026-12-06', nos: ['5', '6'], names: { 6: 'Six' }, removed: { 6: { note: 'joined late', by: 'mint', at: 2 } } }];
