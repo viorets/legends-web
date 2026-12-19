@@ -81,6 +81,7 @@ function editMember(no) {
     </div><div class="classes"><table><thead><tr><th scope="col">Class</th><th scope="col">Can play</th><th scope="col">WoE ${STAR}</th><th scope="col">WoC ${STAR}</th></tr></thead>
       <tbody>${S.classes.map((c) => row(c.name)).join('')}</tbody></table></div></div>
     <h3>Inheritance skills <small>tier I or II; "Yes" when the tier is not known</small></h3>
+    <label class="sksearch">Search skills<input type="search" id="sksearch" placeholder="Skill or where it comes from" autocomplete="off"></label>
     <div class="skills">${SKILLS.map((s) => { const cur = (m.inherit || []).find((x) => skillBase(x) === s.name); const v = cur ? skillTier(cur) || 'x' : '';
       return `<label><img src="icons/skills/${s.icon}.png" alt="" width="24" height="24"><span>${esc(s.name)} <small>${esc(s.from)}</small></span>
         <select name="sk" data-skill="${esc(s.name)}">${[['', 'No'], ['x', 'Yes'], ['I', 'I'], ['II', 'II']].map(([o, t]) => `<option value="${o}" ${o === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`; }).join('')}</div>
@@ -94,6 +95,10 @@ function editMember(no) {
   const f = dlg.querySelector('form'); const err = dlg.querySelector('.res');
   dlg.querySelector('.x').onclick = dlg.querySelector('#mcancel').onclick = () => dlg.close();
   f.kind?.addEventListener('change', () => { f.no.innerHTML = noOptions(f.kind.value); });
+  // Skill search only hides rows; hidden choices are still saved. Enter would submit the form, so it is ignored here.
+  const skq = dlg.querySelector('#sksearch');
+  skq.oninput = () => { const t = skq.value.trim().toLowerCase(); dlg.querySelectorAll('.skills > label').forEach((l) => { l.hidden = !!t && !l.textContent.toLowerCase().includes(t); }); };
+  skq.onkeydown = (e) => { if (e.key === 'Enter') e.preventDefault(); };
   f.onsubmit = async (e) => {
     e.preventDefault();
     const raw = f.no?.value.trim().toUpperCase() || '';
