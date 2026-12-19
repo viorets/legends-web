@@ -228,3 +228,32 @@ export function boardJobs(board, war, warDay, now = new Date()) {
   if (warDay === isoDate(nextWar(war, now))) return { jobs: slots(), from: 'party board' };
   return null;
 }
+
+/** All saved war results, one row per player: joined by member number, or by name for players not in Members.
+ *  records: stats docs ({war, date, cols, rows}). Returns {wars: {woe, woc}, cols (union, first label wins), players}
+ *  with each player's wars played, classes played (count), per-column sum and count of wars that had a value, and
+ *  history (oldest first). Name: the member's in-game name when known, else the name in the newest file. */
+export function aggregateStats(records, members = {}) {
+  const recs = [...records].sort((a, b) => a.date.localeCompare(b.date));
+  const cols = []; const seen = new Set(); const players = {}; const wars = { woe: 0, woc: 0 };
+  for (const rec of recs) {
+    wars[rec.war] = (wars[rec.war] || 0) + 1;
+    for (const c of rec.cols || []) if (!seen.has(c.key)) { seen.add(c.key); cols.push({ key: c.key, label: c.label }); }
+    for (const r of rec.rows || []) {
+      const id = r.no ? `#${r.no}` : `n:${r.name}`;
+      const p = players[id] ||= { id, no: r.no || '', name: r.name, wars: 0, woe: 0, woc: 0, jobs: {}, sum: {}, n: {}, hist: [] };
+      p.name = (r.no && members[r.no]?.ign) || r.name;
+      p.wars++; p[rec.war]++;
+      if (r.job) p.jobs[r.job] = (p.jobs[r.job] || 0) + 1;
+      for (const [k, v] of Object.entries(r.v || {})) if (v !== null && v !== undefined) { p.sum[k] = (p.sum[k] || 0) + v; p.n[k] = (p.n[k] || 0) + 1; }
+      p.hist.push({ war: rec.war, date: rec.date, rank: r.rank, job: r.job || '', v: r.v || {} });
+    }
+  }
+  const list = Object.values(players);
+  // Main class: the one played most, the latest on a tie.
+  list.forEach((p) => {
+    const last = (j) => p.hist.map((h) => h.job).lastIndexOf(j);
+    p.main = Object.keys(p.jobs).sort((a, b) => p.jobs[b] - p.jobs[a] || last(b) - last(a))[0] || '';
+  });
+  return { wars, cols, players: list };
+}

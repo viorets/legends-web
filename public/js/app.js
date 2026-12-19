@@ -6,6 +6,7 @@ import { renderMembers } from './members.js';
 import { renderAdmin } from './admin.js';
 import { renderAbsences } from './absences.js';
 import { renderStats } from './stats.js';
+import { renderDashboard } from './dashboard.js';
 
 const view = document.getElementById('view');
 const BOOTSTRAP_ADMIN = 'minimint4321@gmail.com'; // mirrors firestore.rules
@@ -13,7 +14,7 @@ let unsubs = [];
 
 function route() {
   const r = location.hash.replace('#/', '') || 'woe';
-  const [page, sub] = r.split('/'); // stats/woe, stats/woc
+  const [page, sub] = r.split('/'); // stats/all (dashboard), stats/woe, stats/woc
   document.querySelectorAll('.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.hash === `#/${page}` || a.hash === `#/${r}`));
   document.getElementById('stats-btn').classList.toggle('current', page === 'stats');
   document.title = `${{ woe: 'WoE', woc: 'WoC', members: 'Members', absences: 'Absences', stats: 'Statistics', admin: 'Admin' }[page] || 'WoE'} · LEGENDS`;
@@ -22,7 +23,7 @@ function route() {
   if (r === 'woe' || r === 'woc') S.boards[r] ? renderBoard(view, r) : (view.innerHTML = '<p class="loading">Loading board…</p>');
   else if (r === 'members') S.membersReady ? renderMembers(view) : (view.innerHTML = '<p class="loading">Loading members…</p>');
   else if (r === 'absences') renderAbsences(view);
-  else if (page === 'stats') sub === 'woe' || sub === 'woc' ? renderStats(view, sub) : location.replace('#/stats/woe');
+  else if (page === 'stats') sub === 'woe' || sub === 'woc' ? renderStats(view, sub) : sub === 'all' ? renderDashboard(view) : location.replace('#/stats/all');
   else if (r === 'admin' && S.me.role === 'admin') renderAdmin(view);
   else location.hash = '#/woe';
 }

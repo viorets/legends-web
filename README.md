@@ -31,6 +31,8 @@ Locally the app talks to the emulators with the `demo-legends` project, so nothi
   Sunday's party): the lineup saved by Confirm Party, else the board while it still holds that war (confirmed, or posted to
   Discord, after the previous war day; or the coming war), else the member's preferred class (marked "guess" to check before
   saving). Officers upload or replace; only admins delete.
+  Statistics → Dashboard (`#/stats/all`) adds them all up, one row per player across wars (joined by member number), with
+  summary tiles, top-5 cards, Totals or Per war, and each player's war-by-war history.
 - `config/classes`: `{list: [{name, icon?}]}`, edited in Admin → Classes. Without it the 25 built-in classes in `js/data.js` apply;
   `icon` is a 64 px data URL for classes added in Admin, built-ins use `public/icons/`.
 
@@ -65,7 +67,21 @@ month per war (red when absent more than once) and downloads it as a PNG. `tools
 - Thursday and Sunday around 17:05-17:35 (retry around 18:00) reads new LEAVE BOT summaries from Discord through `tools/leave-proxy` (a Cloudflare Worker, because Discord blocks Apps Script with error 40333) and adds those members to the day's absence record, and to
   the board when the summary is from today. Needs Script properties `LEAVE_PROXY_URL` and `LEAVE_PROXY_KEY` (run `newProxyKey()`); the Worker holds `DISCORD_BOT_TOKEN`, `LEAVE_CHANNEL_ID` and the same key as `PROXY_KEY`.
 
+- every Monday around 04:00 Bangkok backs up the whole database to Google Drive (below).
+
 Run `install()` once in the script editor after changing triggers.
+
+## Backup
+
+`weeklyBackup()` in `tools/absence-report` (run `backupNow()` to test) saves a dated folder in **LEGENDS backups**, in the
+Firebase owner's Google Drive (created on the first run; set Script property `BACKUP_FOLDER_ID` to use another folder):
+`data.json` holds every collection, read from Firestore so new collections are included, each document in Firestore's own
+REST JSON (types kept); the full-size pictures go in `pictures-1.json`, `pictures-2.json`… of about 20 MB each. The 12 newest
+weekly folders are kept, older ones go to the Drive trash. `botExports` and `confirmed` are left out: they are copies of
+party images the app makes again, and confirmed images are already in Drive. The folder holds the members' and officers'
+details and the bot key, so share it with nobody. Admin → Data → Download backup is a quick hand copy of members, boards,
+classes and users only.
+
 
 ## Deploy
 

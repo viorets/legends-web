@@ -198,3 +198,20 @@ test('absenceReport counts points: 1 from the board list, the chosen points for 
   const gs = vm.runInNewContext(`${code}; ({ absenceReport })`);
   assert.deepEqual(JSON.parse(JSON.stringify(gs.absenceReport(recs, {}, '2026-12'))), r);
 });
+
+test('aggregateStats joins players across wars by member number and sums each column', async () => {
+  const { aggregateStats } = await import('../public/js/logic.js');
+  const woe = { war: 'woe', date: '2026-12-17', cols: [{ key: 'kill', label: 'Kill' }, { key: 'damage', label: 'Damage' }],
+    rows: [{ rank: 1, name: 'F.TOTTI', no: '1', job: 'Saint', v: { kill: 216, damage: 100 } }, { rank: 2, name: 'Guest', no: '', job: '', v: { kill: 5, damage: null } }] };
+  const woc = { war: 'woc', date: '2026-12-13', cols: [{ key: 'kill', label: 'Kills' }, { key: 'healing', label: 'Healing' }],
+    rows: [{ rank: 1, name: 'F.T0TTI', no: '1', job: 'Hela', v: { kill: 272, healing: 50 } }] };
+  const a = aggregateStats([woe, woc], { 1: { ign: 'F.TOTTI' } });
+  assert.deepEqual(a.wars, { woe: 1, woc: 1 });
+  assert.deepEqual(a.cols.map((c) => c.label), ['Kills', 'Healing', 'Damage']); // oldest file first
+  const p = a.players.find((x) => x.no === '1');
+  assert.equal(p.name, 'F.TOTTI'); assert.equal(p.wars, 2); assert.deepEqual([p.woe, p.woc], [1, 1]);
+  assert.deepEqual(p.sum, { kill: 488, healing: 50, damage: 100 }); assert.deepEqual(p.n, { kill: 2, healing: 1, damage: 1 });
+  assert.equal(p.main, 'Saint'); // one each: the latest war wins
+  assert.deepEqual(p.hist.map((h) => h.date), ['2026-12-13', '2026-12-17']);
+  const g = a.players.find((x) => x.id === 'n:Guest'); assert.deepEqual([g.sum, g.n], [{ kill: 5 }, { kill: 1 }]);
+});

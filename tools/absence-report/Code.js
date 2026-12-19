@@ -15,6 +15,70 @@ function install() {
   [ScriptApp.WeekDay.THURSDAY, ScriptApp.WeekDay.SUNDAY].forEach((d) =>
     ScriptApp.newTrigger('importLeave').timeBased().onWeekDay(d).atHour(18).nearMinute(15).inTimezone(TZ).create());
   ScriptApp.newTrigger('exportConfirmed').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('weeklyBackup').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).inTimezone(TZ).create();
+}
+
+// Weekly backup to Google Drive (Monday ~04:00 Bangkok; test any time with backupNow()). Every collection is listed
+// from Firestore, so ones added later are included. Each run is a dated folder in "LEGENDS backups" holding data.json
+// (every document as Firestore's own REST JSON: lossless, with types) and the full-size pictures split across
+// pictures-N.json files of about 20 MB, under Apps Script's 50 MB limit. The 12 newest runs are kept.
+// Left out: botExports and confirmed, copies of party images that the app makes again (confirmed ones are in Drive).
+const BACKUP_FOLDER = 'LEGENDS backups';
+const BACKUP_KEEP = 12;
+const BACKUP_SKIP = ['botExports', 'confirmed'];
+const BACKUP_SPLIT = ['pictureFull'];
+const BACKUP_PART = 20 * 1024 * 1024;
+
+function weeklyBackup() { backupNow(); }
+function backupNow() {
+  const day = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const root = backupRoot();
+  const old = root.getFoldersByName(day); while (old.hasNext()) old.next().setTrashed(true); // a rerun replaces that day's
+  const dir = root.createFolder(day);
+  const ids = call(':listCollectionIds', { pageSize: 100 }).collectionIds || [];
+  const data = { format: 'legends-backup-1', project: PROJECT, at: new Date().toISOString(), collections: {} };
+  const counts = {};
+  ids.filter((c) => !BACKUP_SKIP.includes(c) && !BACKUP_SPLIT.includes(c)).forEach((c) => {
+    data.collections[c] = {}; counts[c] = 0;
+    listDocs(c, 300, (d) => { data.collections[c][d.name.split('/').pop()] = d.fields || {}; counts[c]++; });
+  });
+  dir.createFile(Utilities.newBlob(JSON.stringify(data), 'application/json', 'data.json'));
+  ids.filter((c) => BACKUP_SPLIT.includes(c)).forEach((c) => {
+    let part = {}; let size = 0; let n = 0; counts[c] = 0;
+    const flush = () => {
+      if (!size) return;
+      n++; dir.createFile(Utilities.newBlob(JSON.stringify({ format: 'legends-backup-1', part: n, collections: { [c]: part } }), 'application/json', `pictures-${n}.json`));
+      part = {}; size = 0;
+    };
+    listDocs(c, 10, (d) => {
+      const f = d.fields || {}; const len = JSON.stringify(f).length;
+      if (size && size + len > BACKUP_PART) flush();
+      part[d.name.split('/').pop()] = f; size += len; counts[c]++;
+    });
+    flush();
+  });
+  dir.setDescription(Object.entries(counts).map(([c, k]) => `${c}: ${k}`).join(', '));
+  // Keep the newest BACKUP_KEEP dated folders; older ones go to the Drive trash (recoverable for 30 days).
+  const runs = []; const it = root.getFolders();
+  while (it.hasNext()) { const f = it.next(); if (/^\d{4}-\d{2}-\d{2}$/.test(f.getName())) runs.push(f); }
+  runs.sort((a, b) => b.getName().localeCompare(a.getName())).slice(BACKUP_KEEP).forEach((f) => f.setTrashed(true));
+  Logger.log(`Backup ${day}: ${dir.getUrl()} (${dir.getDescription()})`);
+}
+/** The backup folder: its id is kept in Script property BACKUP_FOLDER_ID (set it to use a folder of your own). */
+function backupRoot() {
+  const props = PropertiesService.getScriptProperties(); const id = props.getProperty('BACKUP_FOLDER_ID');
+  if (id) return DriveApp.getFolderById(id);
+  const f = DriveApp.createFolder(BACKUP_FOLDER); props.setProperty('BACKUP_FOLDER_ID', f.getId());
+  return f;
+}
+/** Every document of a top-level collection, `size` per request (small for big documents). */
+function listDocs(collection, size, each) {
+  let token = '';
+  do {
+    const page = call(`/${collection}?pageSize=${size}${token ? `&pageToken=${encodeURIComponent(token)}` : ''}`);
+    (page.documents || []).forEach(each);
+    token = page.nextPageToken || '';
+  } while (token);
 }
 
 // Confirm Party in the app stores the party image in confirmed/{war} (+ _0.._3 base64 parts). Every 5 minutes a
