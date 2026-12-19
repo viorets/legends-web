@@ -79,7 +79,8 @@ function call(path, body) {
 function handMap(field) {
   return Object.fromEntries(Object.entries((field && field.mapValue && field.mapValue.fields) || {}).map(([k, v]) => {
     const h = (v.mapValue && v.mapValue.fields) || {}; const str = (x) => (h[x] && h[x].stringValue) || '';
-    return [k, { note: str('note'), name: str('name'), by: str('by'), at: h.at ? +(h.at.integerValue || h.at.doubleValue || 0) : 0 }];
+    const num = (x) => (h[x] ? +(h[x].integerValue || h[x].doubleValue || 0) : 0);
+    return [k, { note: str('note'), name: str('name'), by: str('by'), at: num('at'), points: num('points') }];
   }));
 }
 
@@ -186,24 +187,27 @@ function absenceReport(records, members, month) {
   const rows = {};
   for (const r of recs) {
     // Absent = the board's list minus members an officer removed by hand (removed), plus those added by hand
-    // (manual); both are { no: { note, name, by, at } }. Once each.
+    // (manual); both are { no: { note, name, by, at } }. Once each. Points: 1 from the board list; a hand-added one
+    // carries its own (1 or 2, an uninformed leave is 2; entries from before points existed count 1).
     const hand = r.manual || {}; const gone = r.removed || {};
     for (const no of [...new Set([...(r.nos || []).filter((n) => !gone[n]), ...Object.keys(hand)])]) {
-      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || (hand[no] && hand[no].name) || `#${no}`, woe: [], woc: [] };
-      rows[no][r.war].push(r.date);
+      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || (hand[no] && hand[no].name) || `#${no}`, woe: [], woc: [], pts: { woe: 0, woc: 0 }, x2: [] };
+      const p = hand[no] ? (hand[no].points === 2 ? 2 : 1) : 1;
+      rows[no][r.war].push(r.date); rows[no].pts[r.war] += p;
+      if (p === 2) rows[no].x2.push(r.date);
     }
   }
   const num = (no) => (/^M/i.test(no) ? 1e6 : 0) + parseInt(no.replace(/\D/g, ''), 10);
-  const total = (x) => x.woe.length + x.woc.length;
+  const total = (x) => x.pts.woe + x.pts.woc;
   const list = Object.values(rows);
-  list.forEach((x) => { x.woe.sort(); x.woc.sort(); x.total = total(x); });
+  list.forEach((x) => { x.woe.sort(); x.woc.sort(); x.x2.sort(); x.total = total(x); });
   const war = (w) => ({ days: warDays(month, w), recorded: recs.filter((r) => r.war === w).map((r) => r.date).sort() });
   // Added or removed by hand, oldest war first: the log on the Absences page (notes are not on the report).
   const hand = [];
   recs.forEach((r) => ['manual', 'removed'].forEach((kind) => Object.keys(r[kind] || {}).forEach((no) => {
     const h = r[kind][no];
     const name = (rows[no] && rows[no].name) || (members[no] && members[no].ign) || (r.names && r.names[no]) || h.name || `#${no}`;
-    hand.push({ no, name, kind: kind === 'manual' ? 'add' : 'remove', war: r.war, date: r.date, note: h.note || '', by: h.by || '', at: h.at || 0 });
+    hand.push({ no, name, kind: kind === 'manual' ? 'add' : 'remove', points: kind === 'manual' ? (h.points === 2 ? 2 : 1) : 0, war: r.war, date: r.date, note: h.note || '', by: h.by || '', at: h.at || 0 });
   })));
   hand.sort((a, c) => a.date.localeCompare(c.date) || num(a.no) - num(c.no));
   return { woe: war('woe'), woc: war('woc'), rows: list.sort((a, c) => c.total - a.total || num(a.no) - num(c.no)), hand };
@@ -225,11 +229,11 @@ function sendReport(month) {
   const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   const title = Utilities.formatDate(new Date(`${month}-15T12:00:00`), TZ, 'MMMM yyyy').toUpperCase();
   const cell = 'padding:9px 6px;font:13px Arial,sans-serif;color:#5c5c5c';
-  // One field per war with its own count; red when that war alone is over 1.
-  const wars = (x, w) => `<td style="${cell};width:170px;border-left:1px solid #e0dcde;padding-left:12px">${x[w].map(day).join(' · ') || '–'}</td>
-      <td style="padding:9px 12px 9px 4px;width:24px;font:700 17px Arial,sans-serif;text-align:right;color:${x[w].length > 1 ? '#c8102e' : '#111111'}">${x[w].length}</td>`;
+  // One field per war with its own points; red when that war alone is over 1 point. ×2: an uninformed leave.
+  const wars = (x, w) => `<td style="${cell};width:170px;border-left:1px solid #e0dcde;padding-left:12px">${x[w].map((d) => day(d) + (x.x2.includes(d) ? '×2' : '')).join(' · ') || '–'}</td>
+      <td style="padding:9px 12px 9px 4px;width:24px;font:700 17px Arial,sans-serif;text-align:right;color:${x.pts[w] > 1 ? '#c8102e' : '#111111'}">${x.pts[w]}</td>`;
   const rows = r.rows.map((x) => {
-    const red = x.woe.length > 1 || x.woc.length > 1 ? 'color:#c8102e;' : '';
+    const red = x.pts.woe > 1 || x.pts.woc > 1 ? 'color:#c8102e;' : '';
     return `<tr><td style="padding:3px 0"><table width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px"><tr>
       <td style="padding:9px 12px;width:48px;font:700 13px Arial,sans-serif;color:#5c5c5c">#${esc(x.no)}</td>
       <td style="padding:9px 4px;font:600 15px Arial,sans-serif;color:#111111;${red}">${esc(x.name)}</td>${wars(x, 'woe')}${wars(x, 'woc')}</tr></table></td></tr>`;
@@ -241,7 +245,7 @@ function sendReport(month) {
         <div style="font:300 26px Arial,sans-serif;color:#ffffff;letter-spacing:3px;margin-top:6px">${esc(title)}</div></td></tr></table>
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr><td style="padding:0 12px;width:48px"></td><td></td>${heading(r, 'woe', today)}${heading(r, 'woc', today)}</tr></table>
     <table width="100%" cellpadding="0" cellspacing="0">${rows}</table>
-    <div style="font:12px Arial,sans-serif;color:#d9d2dc;margin-top:20px">Red: absent more than once in WoE, or more than once in WoC, this month. From the absent list of each WoE and WoC board in the LEGENDS app.</div></div>`;
+    <div style="font:12px Arial,sans-serif;color:#d9d2dc;margin-top:20px">Numbers are points: 1 per absence, 2 for an uninformed leave (×2). Red: more than 1 point in WoE, or more than 1 in WoC, this month. From the absent list of each WoE and WoC board in the LEGENDS app.</div></div>`;
   MailApp.sendEmail({
     to: REPORT_TO, subject: `LEGENDS absence report, ${title.charAt(0)}${title.slice(1).toLowerCase()}`, htmlBody: html,
     inlineImages: { logo: Utilities.newBlob(Utilities.base64Decode(LOGO_PNG_BASE64), 'image/png', 'logo.png') },

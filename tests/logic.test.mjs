@@ -186,3 +186,15 @@ test('absenceReport drops members removed by hand and logs the removal', () => {
   const gs = vm.runInNewContext(`${code}; ({ absenceReport })`);
   assert.deepEqual(JSON.parse(JSON.stringify(gs.absenceReport(recs, { 5: { ign: 'Five' } }, '2026-12'))), r);
 });
+
+test('absenceReport counts points: 1 from the board list, the chosen points for a hand-added leave', () => {
+  const recs = [{ war: 'woe', date: '2026-12-03', nos: ['5'], manual: { 9: { note: 'no message', points: 2 } } },
+    { war: 'woe', date: '2026-12-10', nos: [], manual: { 5: { note: 'old entry' }, 9: { note: 'late', points: 1 } } }];
+  const r = absenceReport(recs, {}, '2026-12');
+  const row = (no) => r.rows.find((x) => x.no === no);
+  assert.deepEqual([row('9').pts.woe, row('9').x2, row('5').pts.woe], [3, ['2026-12-03'], 2]);
+  assert.deepEqual(r.hand.map((h) => h.points), [2, 1, 1]);
+  const code = readFileSync(new URL('../tools/absence-report/Code.js', import.meta.url), 'utf8');
+  const gs = vm.runInNewContext(`${code}; ({ absenceReport })`);
+  assert.deepEqual(JSON.parse(JSON.stringify(gs.absenceReport(recs, {}, '2026-12'))), r);
+});

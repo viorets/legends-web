@@ -2,6 +2,7 @@ import { db, collection, query, where, getDocs, getDoc, doc, setDoc, deleteDoc }
 import { S, esc, icon, toast, memberKeys, nameKey, defaultJob, sortNo } from './data.js';
 import { statsFileInfo, parseStatsCsv, warDayOf, boardJobs } from './logic.js';
 import { fontCSS, download } from './export.js';
+import { filterBar, wireFilters, matches } from './filters.js';
 
 // Statistics: the game's result CSV per war date (woe_YYYY-MM-DD.csv / woc_...). Player name is the key; each name is
 // matched to a member and given the class that member played that day, then saved to stats/{war}_{date}.
@@ -13,6 +14,7 @@ const fmtNum = (n) => (n === null || n === undefined ? '–' : Number(n).toLocal
 const saved = { woe: null, woc: null }; // [{id, war, date, rows, ...}] newest first, reloaded on every visit
 const picked = { woe: '', woc: '' }; // date shown per war
 let sort = { key: 'rank', dir: 1 };
+let q = ''; // search box: player name or member number
 let draft = null; // CSV read but not saved yet: {war, date, warDay, fileName, cols, rows, dupes, replaces}
 
 async function load(war) {
@@ -101,14 +103,22 @@ function draftView() {
         ${d.cols.map((c) => `<td class="num n">${fmtNum(r.v[c.key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
 }
 
+// Search and filter bar: a row stays when its name or #number holds the search text and its member fits the filters,
+// classes judged by the class played that day. Players not in Members only show while no filter is in use.
+const keep = (r) => {
+  const t = q.trim().toLowerCase();
+  return (!t || r.name.toLowerCase().includes(t) || (r.no && `#${r.no}`.toLowerCase().includes(t.replace(/^#?/, '#'))))
+    && matches(S.members[r.no], r.job);
+};
 function sheet(rec) {
-  const cols = rec.cols || []; const rows = sortRows(rec.rows, cols).map(({ r }) => r);
+  const cols = rec.cols || []; const rows = sortRows(rec.rows.filter(keep), cols).map(({ r }) => r);
   return `<div class="st-sheet" id="st-sheet">
     <header><img src="logo.png" alt="" width="72" height="72"><div><p class="st-t"><span>LEGENDS</span> ${WAR[rec.war].toUpperCase()} STATISTICS</p>
-      <p class="st-k">${esc(fmtDate(rec.date))} · ${rec.rows.length} players</p></div></header>
+      <p class="st-k">${esc(fmtDate(rec.date))} · ${rows.length === rec.rows.length ? '' : `${rows.length} of `}${rec.rows.length} players</p></div></header>
     <table class="st-table"><thead><tr>${['rank', 'name', 'job'].map((k) => th(k, cols)).join('')}${cols.map((c) => th(statKey(c), cols)).join('')}</tr></thead>
     <tbody>${rows.map((r) => `<tr><td class="num">${r.rank}</td><td class="ign">${esc(r.name)}${r.no ? ` <small>#${esc(r.no)}</small>` : ''}</td>
-      <td class="cls">${jobImg(r.job)}</td>${cols.map((c) => `<td class="num n">${fmtNum(r.v?.[c.key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      <td class="cls">${jobImg(r.job)}</td>${cols.map((c) => `<td class="num n">${fmtNum(r.v?.[c.key])}</td>`).join('')}</tr>`).join('')
+      || `<tr><td colspan="${3 + cols.length}" class="empty-note">No player matches. Clear the search and filters.</td></tr>`}</tbody></table></div>`;
 }
 
 /** `cached`: redraw from what was loaded last (sorting), without reading the database again. */
@@ -132,12 +142,13 @@ export async function renderStats(view, war, cached = false) {
       ${rec && !showDraft && S.me?.role === 'admin' ? '<button class="btn danger" id="st-del">Delete</button>' : ''}</div>
     <p class="hint">Upload the result file from the game, named <code>woe_YYYY-MM-DD.csv</code> or <code>woc_YYYY-MM-DD.csv</code>: the name says which war and which day.
       Players are matched to Members by name; the class is the one they played in that war's confirmed party (a file dated the day after a war counts for that war).</p>
-    ${showDraft ? draftView() : rec ? sheet(rec) : `<p class="empty-note">No ${WAR[war]} result saved yet. Upload a CSV to start.</p>`}</section>`;
+    ${showDraft ? draftView() : rec ? `<div class="st-find"><label>Search <input type="search" id="st-q" placeholder="Player name or member number" value="${esc(q)}"></label>${filterBar()}</div>
+      <div id="st-out">${sheet(rec)}</div>` : `<p class="empty-note">No ${WAR[war]} result saved yet. Upload a CSV to start.</p>`}</section>`;
 
   view.querySelector('#st-file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) readFile(f, view).catch((x) => toast(`Could not read the file: ${x.message}`, 'error')); };
   const date = view.querySelector('#st-date');
   if (date) date.onchange = () => { picked[war] = date.value; renderStats(view, war); };
-  view.querySelectorAll('[data-sort]').forEach((b) => {
+  const wireSort = () => view.querySelectorAll('[data-sort]').forEach((b) => {
     b.onclick = () => {
       const k = b.dataset.sort;
       // Text columns, rank, member number and deaths read best low to high; every other number high to low.
@@ -146,6 +157,7 @@ export async function renderStats(view, war, cached = false) {
       view.querySelector(`[data-sort="${CSS.escape(k)}"]`)?.focus();
     };
   });
+  wireSort();
   if (showDraft) {
     view.querySelectorAll('.st-draft select[data-i]').forEach((s) => {
       s.onchange = () => {
@@ -168,6 +180,12 @@ export async function renderStats(view, war, cached = false) {
       } catch (x) { toast(`Not saved: ${x.message}`, 'error'); btn.disabled = false; btn.textContent = 'Save to database'; }
     };
     return;
+  }
+  if (rec) {
+    const out = view.querySelector('#st-out');
+    const redraw = () => { out.innerHTML = sheet(rec); wireSort(); };
+    view.querySelector('#st-q').oninput = (e) => { q = e.target.value; redraw(); };
+    wireFilters(view, redraw);
   }
   const del = view.querySelector('#st-del');
   if (del) del.onclick = async () => {

@@ -30,11 +30,11 @@ function heading(r, war) {
   return `<div class="h"><b>${WAR[war][0]}</b><small>${WAR[war][1]} ${r[war].days.map(day).join(', ')}${missing.length ? `<br>No list kept for ${missing.map(day).join(', ')}` : ''}</small></div>`;
 }
 
-const handEntry = (no, note) => ({ note, name: S.members[no]?.ign || '', by: S.me?.username || S.user?.email || '', at: Date.now() });
+const handEntry = (no, note, extra = {}) => ({ ...extra, note, name: S.members[no]?.ign || '', by: S.me?.username || S.user?.email || '', at: Date.now() });
 /** Add a member to a war date's absences by hand (someone missing without telling), with a note and who added it. */
-async function addHand(war, date, no, note) {
+async function addHand(war, date, no, note, points) {
   const ref = doc(db, 'absences', `${war}_${date}`);
-  const entry = handEntry(no, note);
+  const entry = handEntry(no, note, { points });
   await runTransaction(db, async (tx) => {
     if ((await tx.get(ref)).exists()) tx.update(ref, { [`manual.${no}`]: entry, [`removed.${no}`]: deleteField() });
     else tx.set(ref, { war, date, nos: [], names: {}, manual: { [no]: entry } });
@@ -52,10 +52,10 @@ const fmtAt = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month
 
 function list() {
   const r = absenceReport(records, S.members, month);
-  // One field per war: dates and that war's count; red when that war alone is over 1.
-  const wars = (x, w) => `<span class="d${x[w].length > 1 ? ' many' : ''}"><span>${x[w].map(day).join(' · ') || '–'}</span><b>${x[w].length}</b></span>`;
+  // One field per war: dates and that war's points; red when that war alone is over 1 point. ×2: an uninformed leave.
+  const wars = (x, w) => `<span class="d${x.pts[w] > 1 ? ' many' : ''}"><span>${x[w].map((d) => day(d) + (x.x2.includes(d) ? '×2' : '')).join(' · ') || '–'}</span><b>${x.pts[w]}</b></span>`;
   return `<div class="ar-head"><span></span>${heading(r, 'woe')}${heading(r, 'woc')}</div>
-    <ol>${r.rows.map((x) => `<li class="${x.woe.length > 1 || x.woc.length > 1 ? 'many' : ''}"><span class="n">#${esc(x.no)}</span><span class="nm">${esc(x.name)}</span>
+    <ol>${r.rows.map((x) => `<li class="${x.pts.woe > 1 || x.pts.woc > 1 ? 'many' : ''}"><span class="n">#${esc(x.no)}</span><span class="nm">${esc(x.name)}</span>
       ${wars(x, 'woe')}${wars(x, 'woc')}</li>`).join('')
       || `<li class="none">${r.woe.recorded.length || r.woc.recorded.length ? 'Nobody was absent.' : 'No absent list was kept this month.'}</li>`}</ol>`;
 }
@@ -68,6 +68,7 @@ function handForm() {
     <div class="row"><label>War<select name="war"><option value="woe">WoE (Thursday)</option><option value="woc">WoC (Sunday)</option></select></label>
       <label>Date<select name="date" required></select></label>
       <label>Member<select name="no" required><option value="">Choose…</option>${members.map(([no, m]) => `<option value="${esc(no)}">#${esc(no)} ${esc(m.ign)}</option>`).join('')}</select></label>
+      <label>Points<select name="points"><option value="1">1</option><option value="2">2: uninformed leave</option></select></label>
       <label class="grow">Note<input name="note" required maxlength="200" placeholder="Why, such as: did not show up, no message"></label>
       <button class="btn primary">Add absence</button></div><p class="res err" role="alert"></p></form>
     <form class="ar-add" id="ar-rm"><h2>Remove an absence by hand</h2>
@@ -80,7 +81,7 @@ function handForm() {
 }
 function handLog(r) {
   return `<section class="ar-log"><h2>Log: ${esc(monthName(month))}</h2>${r.hand.length ? `<ul>${r.hand.map((h) => `<li>
-    <div class="hw"><b>${WAR[h.war][0]} ${day(h.date)}</b> <span class="kind ${h.kind}">${h.kind === 'add' ? 'Added' : 'Removed'}</span> #${esc(h.no)} ${esc(h.name)}</div><p>${esc(h.note)}</p>
+    <div class="hw"><b>${WAR[h.war][0]} ${day(h.date)}</b> <span class="kind ${h.kind}">${h.kind === 'add' ? `Added, ${h.points} point${h.points > 1 ? 's' : ''}` : 'Removed'}</span> #${esc(h.no)} ${esc(h.name)}</div><p>${esc(h.note)}</p>
     <div class="by"><small>${esc(h.by || '–')}${h.at ? `, ${fmtAt(h.at)}` : ''}</small>
     <button class="link" data-unhand="${esc(`${h.war}_${h.date}|${h.no}|${h.kind}`)}" aria-label="${h.kind === 'add' ? 'Remove' : 'Undo removing'} ${esc(h.name)} ${h.kind === 'add' ? 'from' : 'for'} ${WAR[h.war][0]} ${day(h.date)}">${h.kind === 'add' ? 'Remove' : 'Undo'}</button></div></li>`).join('')}</ul>`
     : '<p class="hint">Nobody was added or removed by hand this month.</p>'}</section>`;
@@ -111,12 +112,12 @@ export async function renderAbsences(view) {
       <label>Month <input type="month" id="ar-m" value="${month}" max="${today().slice(0, 7)}"></label>
       <label>Background <select id="ar-bg">${Object.entries(BG).map(([k, v]) => `<option value="${k}" ${k === bg ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <button class="btn gold" id="ar-png">Download PNG</button></div>
-    <p class="hint">From the absent list of each WoE and WoC board. Red: absent more than once in WoE, or more than once in WoC, this month. Emailed to the guild admin on the last day of each month.</p>
+    <p class="hint">From the absent list of each WoE and WoC board. Numbers are points: 1 per absence, 2 for an uninformed leave (×2). Red: more than 1 point in WoE, or more than 1 in WoC, this month. Emailed to the guild admin on the last day of each month.</p>
     <div class="ar-cols"><div class="ar-wrap"><div class="ar-fit"><div class="ar ${bg}" id="ar">
       <header><img src="logo.png" alt="" width="200" height="200"><div><p class="ar-t"><span>LEGENDS</span> ABSENCE REPORT</p>
         <p class="ar-k">${esc(monthName(month).toUpperCase())}</p></div></header>
       ${list()}
-      <footer><span>Red: absent more than once in WoE, or more than once in WoC, this month.</span><span>LEGENDS guild · made ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></footer>
+      <footer><span>Points: 1 per absence, 2 for an uninformed leave (×2). Red: more than 1 point in WoE, or in WoC, this month.</span><span>LEGENDS guild · made ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></footer>
     </div></div></div>
     <aside class="ar-side" aria-label="Absences added or removed by hand">${handForm()}${handLog(absenceReport(records, S.members, month))}</aside></div></section>`;
   fitPoster(); document.fonts?.ready.then(fitPoster); // Montserrat can change the poster height once loaded
@@ -135,7 +136,7 @@ export async function renderAbsences(view) {
     const war = f.war.value; const no = f.no.value;
     if (war === 'woc' && isMerc(no)) { err.textContent = 'Mercenaries cannot join WoC.'; return; }
     try {
-      await addHand(war, f.date.value, no, f.note.value.trim());
+      await addHand(war, f.date.value, no, f.note.value.trim(), +f.points.value);
       toast(`Added #${no} ${S.members[no]?.ign || ''} as absent for ${WAR[war][0]} ${day(f.date.value)}.`);
       renderAbsences(view);
     } catch (x) { err.textContent = `Not added: ${x.message}`; }

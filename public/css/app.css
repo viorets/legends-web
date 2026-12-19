@@ -469,11 +469,15 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 .sorth { background: none; border: 0; padding: 0; font: inherit; color: inherit; white-space: nowrap; }
 .sorth:hover { color: var(--ink); }
 th[aria-sort=ascending] .sorth, th[aria-sort=descending] .sorth { color: var(--ink); }
+.st-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 8px; }
+.st-find > label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.st-find input[type=search] { padding: 7px 8px; border: 1px solid var(--line-2); background: var(--card); width: 34ch; max-width: 100%; } /* fits the whole placeholder */
+.st-find .fchips { flex-basis: 100%; }
 .st-sheet { background: var(--card); border-top: 6px solid var(--ink); overflow: auto; }
 .st-sheet header { display: flex; align-items: center; gap: 16px; padding: 16px 18px 10px; }
 .st-sheet header img { width: 72px; height: 72px; }
 .st-t { font: italic 900 28px/1.1 'Montserrat', var(--body); }
-.st-t span { color: var(--orange-ink); }
+.st-t span { color: #e0741f; } /* darkest stop of --wordmark, the top bar "S" */
 .st-k { color: var(--muted); font-weight: 600; margin-top: 4px; }
 .st-sheet thead th { position: static; }
 .st-sheet.drawing .arr { display: none; }

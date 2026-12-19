@@ -75,24 +75,27 @@ export function absenceReport(records, members, month) {
   const rows = {};
   for (const r of recs) {
     // Absent = the board's list minus members an officer removed by hand (removed), plus those added by hand
-    // (manual); both are { no: { note, name, by, at } }. Once each.
+    // (manual); both are { no: { note, name, by, at } }. Once each. Points: 1 from the board list; a hand-added one
+    // carries its own (1 or 2, an uninformed leave is 2; entries from before points existed count 1).
     const hand = r.manual || {}; const gone = r.removed || {};
     for (const no of [...new Set([...(r.nos || []).filter((n) => !gone[n]), ...Object.keys(hand)])]) {
-      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || (hand[no] && hand[no].name) || `#${no}`, woe: [], woc: [] };
-      rows[no][r.war].push(r.date);
+      if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || (hand[no] && hand[no].name) || `#${no}`, woe: [], woc: [], pts: { woe: 0, woc: 0 }, x2: [] };
+      const p = hand[no] ? (hand[no].points === 2 ? 2 : 1) : 1;
+      rows[no][r.war].push(r.date); rows[no].pts[r.war] += p;
+      if (p === 2) rows[no].x2.push(r.date);
     }
   }
   const num = (no) => (/^M/i.test(no) ? 1e6 : 0) + parseInt(no.replace(/\D/g, ''), 10);
-  const total = (x) => x.woe.length + x.woc.length;
+  const total = (x) => x.pts.woe + x.pts.woc;
   const list = Object.values(rows);
-  list.forEach((x) => { x.woe.sort(); x.woc.sort(); x.total = total(x); });
+  list.forEach((x) => { x.woe.sort(); x.woc.sort(); x.x2.sort(); x.total = total(x); });
   const war = (w) => ({ days: warDays(month, w), recorded: recs.filter((r) => r.war === w).map((r) => r.date).sort() });
   // Added or removed by hand, oldest war first: the log on the Absences page (notes are not on the report).
   const hand = [];
   recs.forEach((r) => ['manual', 'removed'].forEach((kind) => Object.keys(r[kind] || {}).forEach((no) => {
     const h = r[kind][no];
     const name = (rows[no] && rows[no].name) || (members[no] && members[no].ign) || (r.names && r.names[no]) || h.name || `#${no}`;
-    hand.push({ no, name, kind: kind === 'manual' ? 'add' : 'remove', war: r.war, date: r.date, note: h.note || '', by: h.by || '', at: h.at || 0 });
+    hand.push({ no, name, kind: kind === 'manual' ? 'add' : 'remove', points: kind === 'manual' ? (h.points === 2 ? 2 : 1) : 0, war: r.war, date: r.date, note: h.note || '', by: h.by || '', at: h.at || 0 });
   })));
   hand.sort((a, c) => a.date.localeCompare(c.date) || num(a.no) - num(c.no));
   return { woe: war('woe'), woc: war('woc'), rows: list.sort((a, c) => c.total - a.total || num(a.no) - num(c.no)), hand };
