@@ -326,6 +326,9 @@ input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
 .ar-log ul { list-style: none; padding: 0; margin-top: 6px; }
 .ar-log li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .ar-log li p { margin: 3px 0; color: var(--ink); overflow-wrap: anywhere; }
+.ar-add + .ar-add { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ar-log .kind { font-size: 11px; font-weight: 700; padding: 1px 6px; border: 1px solid var(--line-2); }
+.ar-log .kind.remove { color: var(--muted); }
 .ar-log .by { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
 @media (max-width: 1000px) { .ar-cols { grid-template-columns: minmax(0, 1fr); } .ar-side { position: static; max-height: none; } }
 .ar { width: 1200px; padding: 48px 56px 36px; color: #fff; background: #12050a; font-family: var(--body); }

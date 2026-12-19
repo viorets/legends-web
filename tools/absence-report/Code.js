@@ -75,6 +75,14 @@ function call(path, body) {
   return JSON.parse(res.getContentText());
 }
 
+// { no: { note, name, by, at } } maps (manual, removed) from Firestore REST fields.
+function handMap(field) {
+  return Object.fromEntries(Object.entries((field && field.mapValue && field.mapValue.fields) || {}).map(([k, v]) => {
+    const h = (v.mapValue && v.mapValue.fields) || {}; const str = (x) => (h[x] && h[x].stringValue) || '';
+    return [k, { note: str('note'), name: str('name'), by: str('by'), at: h.at ? +(h.at.integerValue || h.at.doubleValue || 0) : 0 }];
+  }));
+}
+
 function fetchRecords(month) {
   const range = (op, v) => ({ fieldFilter: { field: { fieldPath: 'date' }, op, value: { stringValue: v } } });
   const rows = call(':runQuery', { structuredQuery: { from: [{ collectionId: 'absences' }],
@@ -83,10 +91,7 @@ function fetchRecords(month) {
     war: f.war.stringValue, date: f.date.stringValue,
     nos: (f.nos.arrayValue.values || []).map((v) => v.stringValue),
     names: Object.fromEntries(Object.entries((f.names && f.names.mapValue && f.names.mapValue.fields) || {}).map(([k, v]) => [k, v.stringValue])),
-    manual: Object.fromEntries(Object.entries((f.manual && f.manual.mapValue && f.manual.mapValue.fields) || {}).map(([k, v]) => {
-      const h = (v.mapValue && v.mapValue.fields) || {}; const str = (x) => (h[x] && h[x].stringValue) || '';
-      return [k, { note: str('note'), name: str('name'), by: str('by'), at: h.at ? +(h.at.integerValue || h.at.doubleValue || 0) : 0 }];
-    })),
+    manual: handMap(f.manual), removed: handMap(f.removed),
   }));
 }
 
@@ -180,9 +185,10 @@ function absenceReport(records, members, month) {
   const recs = records.filter((r) => (r.war === 'woe' || r.war === 'woc') && r.date.startsWith(month));
   const rows = {};
   for (const r of recs) {
-    // Absent = the board's list plus members an officer added by hand (manual: { no: { note, name, by, at } }); once each.
-    const hand = r.manual || {};
-    for (const no of [...new Set([...(r.nos || []), ...Object.keys(hand)])]) {
+    // Absent = the board's list minus members an officer removed by hand (removed), plus those added by hand
+    // (manual); both are { no: { note, name, by, at } }. Once each.
+    const hand = r.manual || {}; const gone = r.removed || {};
+    for (const no of [...new Set([...(r.nos || []).filter((n) => !gone[n]), ...Object.keys(hand)])]) {
       if (!rows[no]) rows[no] = { no, name: (members[no] && members[no].ign) || (r.names && r.names[no]) || (hand[no] && hand[no].name) || `#${no}`, woe: [], woc: [] };
       rows[no][r.war].push(r.date);
     }
@@ -192,12 +198,13 @@ function absenceReport(records, members, month) {
   const list = Object.values(rows);
   list.forEach((x) => { x.woe.sort(); x.woc.sort(); x.total = total(x); });
   const war = (w) => ({ days: warDays(month, w), recorded: recs.filter((r) => r.war === w).map((r) => r.date).sort() });
-  // Added by hand, oldest war first: the log on the Absences page (notes are not on the report).
+  // Added or removed by hand, oldest war first: the log on the Absences page (notes are not on the report).
   const hand = [];
-  recs.forEach((r) => Object.keys(r.manual || {}).forEach((no) => {
-    const h = r.manual[no];
-    hand.push({ no, name: rows[no].name, war: r.war, date: r.date, note: h.note || '', by: h.by || '', at: h.at || 0 });
-  }));
+  recs.forEach((r) => ['manual', 'removed'].forEach((kind) => Object.keys(r[kind] || {}).forEach((no) => {
+    const h = r[kind][no];
+    const name = (rows[no] && rows[no].name) || (members[no] && members[no].ign) || (r.names && r.names[no]) || h.name || `#${no}`;
+    hand.push({ no, name, kind: kind === 'manual' ? 'add' : 'remove', war: r.war, date: r.date, note: h.note || '', by: h.by || '', at: h.at || 0 });
+  })));
   hand.sort((a, c) => a.date.localeCompare(c.date) || num(a.no) - num(c.no));
   return { woe: war('woe'), woc: war('woc'), rows: list.sort((a, c) => c.total - a.total || num(a.no) - num(c.no)), hand };
 }

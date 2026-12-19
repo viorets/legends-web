@@ -30,15 +30,24 @@ function heading(r, war) {
   return `<div class="h"><b>${WAR[war][0]}</b><small>${WAR[war][1]} ${r[war].days.map(day).join(', ')}${missing.length ? `<br>No list kept for ${missing.map(day).join(', ')}` : ''}</small></div>`;
 }
 
+const handEntry = (no, note) => ({ note, name: S.members[no]?.ign || '', by: S.me?.username || S.user?.email || '', at: Date.now() });
 /** Add a member to a war date's absences by hand (someone missing without telling), with a note and who added it. */
 async function addHand(war, date, no, note) {
   const ref = doc(db, 'absences', `${war}_${date}`);
-  const entry = { note, name: S.members[no]?.ign || '', by: S.me?.username || S.user?.email || '', at: Date.now() };
+  const entry = handEntry(no, note);
   await runTransaction(db, async (tx) => {
-    if ((await tx.get(ref)).exists()) tx.update(ref, { [`manual.${no}`]: entry });
+    if ((await tx.get(ref)).exists()) tx.update(ref, { [`manual.${no}`]: entry, [`removed.${no}`]: deleteField() });
     else tx.set(ref, { war, date, nos: [], names: {}, manual: { [no]: entry } });
   });
 }
+/** Take a member off a war date's absences by hand (listed absent but did join), with a note; the board list stays as it was. */
+const removeHand = (war, date, no, note) => updateDoc(doc(db, 'absences', `${war}_${date}`),
+  { [`removed.${no}`]: handEntry(no, note), [`manual.${no}`]: deleteField() });
+// Members counted absent on one war date: the board list minus those removed by hand, plus those added by hand.
+const absentOn = (war, date) => {
+  const r = records.find((x) => x.war === war && x.date === date) || {};
+  return [...new Set([...(r.nos || []).filter((n) => !r.removed?.[n]), ...Object.keys(r.manual || {})])].sort(sortNo);
+};
 const fmtAt = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 function list() {
@@ -60,14 +69,21 @@ function handForm() {
       <label>Date<select name="date" required></select></label>
       <label>Member<select name="no" required><option value="">Choose…</option>${members.map(([no, m]) => `<option value="${esc(no)}">#${esc(no)} ${esc(m.ign)}</option>`).join('')}</select></label>
       <label class="grow">Note<input name="note" required maxlength="200" placeholder="Why, such as: did not show up, no message"></label>
-      <button class="btn primary">Add absence</button></div><p class="res err" role="alert"></p></form>`;
+      <button class="btn primary">Add absence</button></div><p class="res err" role="alert"></p></form>
+    <form class="ar-add" id="ar-rm"><h2>Remove an absence by hand</h2>
+    <p class="hint">For someone on the absent list who did join the war. They no longer count in this report and the monthly email; the board's list stays as it is, and the note shows only in the log below.</p>
+    <div class="row"><label>War<select name="war"><option value="woe">WoE (Thursday)</option><option value="woc">WoC (Sunday)</option></select></label>
+      <label>Date<select name="date" required></select></label>
+      <label>Member<select name="no" required></select></label>
+      <label class="grow">Note<input name="note" required maxlength="200" placeholder="Why, such as: joined late, LEAVE BOT post was a mistake"></label>
+      <button class="btn primary">Remove absence</button></div><p class="res err" role="alert"></p></form>`;
 }
 function handLog(r) {
   return `<section class="ar-log"><h2>Log: ${esc(monthName(month))}</h2>${r.hand.length ? `<ul>${r.hand.map((h) => `<li>
-    <div class="hw"><b>${WAR[h.war][0]} ${day(h.date)}</b> #${esc(h.no)} ${esc(h.name)}</div><p>${esc(h.note)}</p>
+    <div class="hw"><b>${WAR[h.war][0]} ${day(h.date)}</b> <span class="kind ${h.kind}">${h.kind === 'add' ? 'Added' : 'Removed'}</span> #${esc(h.no)} ${esc(h.name)}</div><p>${esc(h.note)}</p>
     <div class="by"><small>${esc(h.by || '–')}${h.at ? `, ${fmtAt(h.at)}` : ''}</small>
-    <button class="link" data-unhand="${esc(`${h.war}_${h.date}|${h.no}`)}" aria-label="Remove ${esc(h.name)} from ${WAR[h.war][0]} ${day(h.date)}">Remove</button></div></li>`).join('')}</ul>`
-    : '<p class="hint">Nobody was added by hand this month.</p>'}</section>`;
+    <button class="link" data-unhand="${esc(`${h.war}_${h.date}|${h.no}|${h.kind}`)}" aria-label="${h.kind === 'add' ? 'Remove' : 'Undo removing'} ${esc(h.name)} ${h.kind === 'add' ? 'from' : 'for'} ${WAR[h.war][0]} ${day(h.date)}">${h.kind === 'add' ? 'Remove' : 'Undo'}</button></div></li>`).join('')}</ul>`
+    : '<p class="hint">Nobody was added or removed by hand this month.</p>'}</section>`;
 }
 
 // The poster is 1200px wide (its PNG size); on screen it shrinks to fit beside the side panel. The scale sits on a
@@ -102,7 +118,7 @@ export async function renderAbsences(view) {
       ${list()}
       <footer><span>Red: absent more than once in WoE, or more than once in WoC, this month.</span><span>LEGENDS guild · made ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></footer>
     </div></div></div>
-    <aside class="ar-side" aria-label="Absences added by hand">${handForm()}${handLog(absenceReport(records, S.members, month))}</aside></div></section>`;
+    <aside class="ar-side" aria-label="Absences added or removed by hand">${handForm()}${handLog(absenceReport(records, S.members, month))}</aside></div></section>`;
   fitPoster(); document.fonts?.ready.then(fitPoster); // Montserrat can change the poster height once loaded
   view.querySelector('#ar-m').onchange = (e) => { if (e.target.value) { month = e.target.value; renderAbsences(view); } };
   // Hand-added absences: war days of the shown month up to today; mercenaries cannot join WoC.
@@ -124,11 +140,34 @@ export async function renderAbsences(view) {
       renderAbsences(view);
     } catch (x) { err.textContent = `Not added: ${x.message}`; }
   };
+  // Remove form: war days up to today, then only members counted absent on the chosen date.
+  const rm = view.querySelector('#ar-rm');
+  const fillAbsent = () => {
+    const nos = rm.date.value ? absentOn(rm.war.value, rm.date.value) : [];
+    rm.no.innerHTML = nos.length ? `<option value="">Choose…</option>${nos.map((no) => `<option value="${esc(no)}">#${esc(no)} ${esc(S.members[no]?.ign || '')}</option>`).join('')}`
+      : '<option value="">Nobody is absent on this date</option>';
+  };
+  const fillRmDates = () => {
+    rm.date.innerHTML = warDays(month, rm.war.value).filter((d) => d <= today()).map((d) => `<option value="${d}">${new Date(`${d}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</option>`).reverse().join('')
+      || '<option value="">No war yet this month</option>';
+    fillAbsent();
+  };
+  rm.war.onchange = fillRmDates; rm.date.onchange = fillAbsent; fillRmDates();
+  rm.onsubmit = async (e) => {
+    e.preventDefault(); const err = rm.querySelector('.res'); err.textContent = '';
+    const war = rm.war.value; const no = rm.no.value;
+    try {
+      await removeHand(war, rm.date.value, no, rm.note.value.trim());
+      toast(`Removed #${no} ${S.members[no]?.ign || ''} from the absent list for ${WAR[war][0]} ${day(rm.date.value)}.`);
+      renderAbsences(view);
+    } catch (x) { err.textContent = `Not removed: ${x.message}`; }
+  };
   view.querySelectorAll('[data-unhand]').forEach((b) => {
     b.onclick = async () => {
-      const [id, no] = b.dataset.unhand.split('|');
-      if (!confirm('Remove this hand-added absence? It no longer counts in the report.')) return;
-      try { await updateDoc(doc(db, 'absences', id), { [`manual.${no}`]: deleteField() }); renderAbsences(view); } catch (x) { toast(`Not removed: ${x.message}`, 'error'); }
+      const [id, no, kind] = b.dataset.unhand.split('|');
+      const add = kind === 'add';
+      if (!confirm(add ? 'Remove this hand-added absence? It no longer counts in the report.' : 'Undo this removal? The member counts as absent again.')) return;
+      try { await updateDoc(doc(db, 'absences', id), { [`${add ? 'manual' : 'removed'}.${no}`]: deleteField() }); renderAbsences(view); } catch (x) { toast(`Not changed: ${x.message}`, 'error'); }
     };
   });
   view.querySelector('#ar-bg').onchange = (e) => { localStorage.setItem(BG_KEY, e.target.value); view.querySelector('#ar').className = `ar ${e.target.value}`; };
