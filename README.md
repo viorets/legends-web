@@ -73,8 +73,8 @@ Run `install()` once in the script editor after changing triggers.
 
 ## Backup
 
-`weeklyBackup()` in `tools/absence-report` (run `backupNow()` to test) saves a dated folder in **LEGENDS backups**, in the
-Firebase owner's Google Drive (created on the first run; set Script property `BACKUP_FOLDER_ID` to use another folder):
+`weeklyBackup()` in `tools/absence-report` (run `backupNow()` to test) saves a dated folder in the guild's Drive backup
+folder (`BACKUP_FOLDER_ID` in Code.js; the account running the script must be able to edit it):
 `data.json` holds every collection, read from Firestore so new collections are included, each document in Firestore's own
 REST JSON (types kept); the full-size pictures go in `pictures-1.json`, `pictures-2.json`… of about 20 MB each. The 12 newest
 weekly folders are kept, older ones go to the Drive trash. `botExports` and `confirmed` are left out: they are copies of

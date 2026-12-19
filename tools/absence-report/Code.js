@@ -19,11 +19,12 @@ function install() {
 }
 
 // Weekly backup to Google Drive (Monday ~04:00 Bangkok; test any time with backupNow()). Every collection is listed
-// from Firestore, so ones added later are included. Each run is a dated folder in "LEGENDS backups" holding data.json
+// from Firestore, so ones added later are included. Each run is a dated folder in BACKUP_FOLDER_ID holding data.json
 // (every document as Firestore's own REST JSON: lossless, with types) and the full-size pictures split across
 // pictures-N.json files of about 20 MB, under Apps Script's 50 MB limit. The 12 newest runs are kept.
 // Left out: botExports and confirmed, copies of party images that the app makes again (confirmed ones are in Drive).
-const BACKUP_FOLDER = 'LEGENDS backups';
+// The guild's backup folder in Drive; the account running this script must own it or be able to edit it.
+const BACKUP_FOLDER_ID = '1iwpQd2xuDc3IulQ88ez4YbITvnf72Z9C';
 const BACKUP_KEEP = 12;
 const BACKUP_SKIP = ['botExports', 'confirmed'];
 const BACKUP_SPLIT = ['pictureFull'];
@@ -32,7 +33,7 @@ const BACKUP_PART = 20 * 1024 * 1024;
 function weeklyBackup() { backupNow(); }
 function backupNow() {
   const day = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-  const root = backupRoot();
+  const root = DriveApp.getFolderById(BACKUP_FOLDER_ID);
   const old = root.getFoldersByName(day); while (old.hasNext()) old.next().setTrashed(true); // a rerun replaces that day's
   const dir = root.createFolder(day);
   const ids = call(':listCollectionIds', { pageSize: 100 }).collectionIds || [];
@@ -63,13 +64,6 @@ function backupNow() {
   while (it.hasNext()) { const f = it.next(); if (/^\d{4}-\d{2}-\d{2}$/.test(f.getName())) runs.push(f); }
   runs.sort((a, b) => b.getName().localeCompare(a.getName())).slice(BACKUP_KEEP).forEach((f) => f.setTrashed(true));
   Logger.log(`Backup ${day}: ${dir.getUrl()} (${dir.getDescription()})`);
-}
-/** The backup folder: its id is kept in Script property BACKUP_FOLDER_ID (set it to use a folder of your own). */
-function backupRoot() {
-  const props = PropertiesService.getScriptProperties(); const id = props.getProperty('BACKUP_FOLDER_ID');
-  if (id) return DriveApp.getFolderById(id);
-  const f = DriveApp.createFolder(BACKUP_FOLDER); props.setProperty('BACKUP_FOLDER_ID', f.getId());
-  return f;
 }
 /** Every document of a top-level collection, `size` per request (small for big documents). */
 function listDocs(collection, size, each) {
