@@ -73,6 +73,29 @@ month per war (red when absent more than once) and downloads it as a PNG. `tools
 
 Run `install()` once in the script editor after changing triggers.
 
+## Screenshot reader
+
+Statistics → **Upload screenshots** reads the in-game battle report pictures (about 10, scrolled top to bottom) instead of a
+CSV. Each picture goes to Gemini (`gemini-flash-lite-latest`, free tier, about 3 seconds a picture) through
+`tools/stats-reader`, a Cloudflare Worker that holds the API key and serves only signed-in officers: it asks Firestore for
+the caller's own `users/{email}` with their Firebase ID token, which `firestore.rules` allow only to people on the access list.
+Gemini also gets the Members list (number, in-game and normalised name) and answers each player's member number. The app
+takes that number only when the names agree once decoration and look-alike letters are removed (`sameName` in
+`js/logic.js`); otherwise the officer sees Gemini's pick as a suggestion. Overlapping pictures and the pinned own row become
+one row per player (`mergeShots`), ranked by Kill; the class comes from that war's party as for a CSV. Every cell can be
+fixed on the check-before-saving page; cells Gemini could not read are outlined in red. Free-tier requests may be used by
+Google to improve its products; only in-game names, member numbers and the pictures are sent.
+
+Setup, once (needs a Cloudflare account and a key from https://aistudio.google.com/apikey):
+
+```
+cd tools/stats-reader
+npx wrangler deploy
+npx wrangler secret put GEMINI_API_KEY
+```
+
+then paste the Worker's address in Admin → Screenshot reader. Clearing it there hides the button.
+
 ## Backup
 
 `weeklyBackup()` in `tools/absence-report` (run `backupNow()` to test) saves a dated folder in the guild's Drive backup

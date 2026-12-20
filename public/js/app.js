@@ -84,6 +84,10 @@ onAuthStateChanged(auth, async (user) => {
   }, () => {}));
   unsubs.push(onSnapshot(doc(db, 'config', 'bot'), (d) => { S.bot = d.data() || null; if (location.hash === '#/admin') rerender(); }, () => {}));
   unsubs.push(onSnapshot(doc(db, 'config', 'discord'), (d) => { S.discord = d.data() || null; }, () => {}));
+  // Screenshot reader (tools/stats-reader): its address turns on Upload screenshots in Statistics.
+  unsubs.push(onSnapshot(doc(db, 'config', 'reader'), (d) => {
+    S.reader = d.data() || null; if (/^#\/(stats\/|admin)/.test(location.hash)) rerender();
+  }, () => {}));
   unsubs.push(onSnapshot(doc(db, 'config', 'look'), (d) => {
     S.look = { bar: 'ember', wm: 'gold', ...d.data() }; applyLook(S.look); if (location.hash === '#/admin') rerender();
   }, () => {}));

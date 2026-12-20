@@ -224,3 +224,37 @@ test('shownCols: WoE Kill/Death/Resurrect/Expel, WoC Kill/Death/Resurrect/Emperi
   assert.deepEqual(shownCols(c('kill', 'death', 'resurrect', 'expel', 'emperiumdmg'), 'all').map((x) => x.key), ['kill', 'death', 'resurrect', 'expel']);
   assert.deepEqual(shownCols(c('score', 'mvp'), 'woe').map((x) => x.key), ['score', 'mvp']);
 });
+
+test('mergeShots: overlapping screenshots become one ranked list, a player once, empty cells filled', async () => {
+  const { mergeShots } = await import('../public/js/logic.js');
+  const cols = ['Kill ↓', 'Death', 'Resurrect'];
+  const a = { columns: cols, rows: [
+    { name: 'F.TOTTI', no: '1', values: [216, 12, 1] },
+    { name: 'Emiko★', no: '7', values: [80, null, 26] }, // Death hidden here
+    { name: 'veora', no: '11', values: [66, 12, 19] }, // the viewer's own row, pinned at the bottom
+  ] };
+  const b = { columns: cols, rows: [
+    { name: 'Emiko★', no: '7', values: [80, 11, 26] },
+    { name: '★RђiпO★', no: null, values: [70, 6, 2] },
+    { name: 'veora', no: '11', values: [66, 12, 19] },
+  ] };
+  const m = mergeShots([b, a]); // pictures in any order
+  assert.deepEqual(m.cols, [{ key: 'kill', label: 'Kill' }, { key: 'death', label: 'Death' }, { key: 'resurrect', label: 'Resurrect' }]);
+  assert.deepEqual(m.rows.map((r) => [r.rank, r.name, r.no]), [[1, 'F.TOTTI', '1'], [2, 'Emiko★', '7'], [3, '★RђiпO★', ''], [4, 'veora', '11']]);
+  assert.deepEqual(m.rows[1].v, { kill: 80, death: 11, resurrect: 26 });
+  assert.equal(m.rows[2].read, '★RђiпO★');
+  // Non-members are joined by loose name; a cell no picture shows stays empty.
+  const c = mergeShots([{ columns: ['Kill', 'Death'], rows: [{ name: '★Rhino★', values: [7, null] }, { name: 'Rhino', values: [7, null] }] }]);
+  assert.equal(c.rows.length, 1); assert.equal(c.rows[0].v.death, null);
+});
+
+test('sameName: decorated names match their member, look-alike members do not', async () => {
+  const { sameName, foldName } = await import('../public/js/logic.js');
+  for (const [read, member] of [['★RђiпO★', 'Rhino'], ['ŚmĭⓁĭnG★', 'Smiling'], ['PENŦOR', 'PENTOR'], ['•Stepp¥•', 'SteppY'], ['‧VoLDemoЯТ☆', 'voLDemorT☆'],
+    ['斗母Ms.Nyx♡', 'Ms.Nyx ♡'], ['・VoLDemoЯT☆', 'voLDemorT☆'], ['BABYNARD-•★', 'BABYNARD'], ['༄°°BEE°°࿐', 'BEE'], ['PEN†OR', 'PENTOR'], ['MaPlE', 'MaPIE'], ['๐Tiara๐', '๐Tiara๐']]) {
+    assert.ok(sameName(read, member), `${read} = ${member} (${foldName(read)} / ${foldName(member)})`);
+  }
+  for (const [read, member] of [['DUTCHIE♡', 'DUTCHMILL'], ['DUTCHEZZ', 'DUTCHMILL'], ['nOte', 'NiSha'], ['BEE', 'BOBBY'], ['Tez', 'Suzy'], ['★', 'Rhino']]) {
+    assert.ok(!sameName(read, member), `${read} ≠ ${member}`);
+  }
+});
