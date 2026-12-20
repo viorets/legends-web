@@ -527,4 +527,26 @@ th[aria-sort=ascending] .sorth, th[aria-sort=descending] .sorth { color: var(--i
 .wtag { font-size: 12px; font-weight: 700; padding: 1px 6px; border: 1px solid var(--ink); }
 .wtag.woc { background: var(--ink); color: #fff; }
 @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Upload screenshots: the dialog lists each picture with its state; the check-before-saving table can be edited. */
+.shots { width: min(620px, 94vw); }
+.sh-body { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+.sh-body .row { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+.sh-body label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.sh-body select, .sh-body input { padding: 8px 10px; border: 1px solid var(--line-2); background: var(--card); font-weight: 400; }
+.sh-list { list-style: none; padding: 0; max-height: 40vh; overflow: auto; border-top: 1px solid var(--line); }
+.sh-list li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 2px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.sh-list .fn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-list .st { color: var(--muted); white-space: nowrap; }
+.sh-list li.busy .st { color: var(--orange-ink); font-weight: 600; }
+.sh-list li.ok .st { color: var(--ok); font-weight: 600; }
+.sh-list li.bad .st { color: var(--danger); font-weight: 700; }
+.sh-prog { margin-right: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.st-draft .nin { width: 11ch; padding: 4px 6px; border: 1px solid var(--line); background: transparent; text-align: right; font: inherit; font-variant-numeric: tabular-nums; }
+.st-draft .nin:hover, .st-draft .nin:focus { border-color: var(--line-2); background: var(--card); }
+.st-draft .nin.miss { border-color: var(--danger); background: #fdecea; }
+.st-draft td.mem { white-space: nowrap; }
+.st-draft td.mem input { width: 18ch; padding: 4px 6px; border: 1px solid var(--line-2); background: var(--card); }
+.st-draft td.ign .nrm { display: block; color: var(--muted); font: 400 12px var(--body); }
+.st-draft .sug { display: block; font-size: 12px; margin-top: 2px; }
+.ai { font-size: 11px; font-weight: 700; color: #fff; background: var(--orange-ink); padding: 0 5px; margin-left: 6px; }
 @media (max-width: 720px) { .stats { padding: 14px 12px; } }

@@ -36,6 +36,12 @@ export function renderAdmin(view) {
       <form id="dform" class="inline"><label>Webhook URL <input name="url" type="url" required placeholder="https://discord.com/api/webhooks/…" value="${esc(S.discord?.webhookUrl)}"></label>
         <button class="btn primary">Save</button><button type="button" class="btn ghost" id="dtest">Send test message</button></form></div>
 
+    <div class="panel"><h2>Screenshot reader</h2>
+      <p class="hint">Address of the <code>tools/stats-reader</code> Cloudflare Worker, which reads battle report screenshots with Gemini for Statistics → Upload screenshots.
+        Clear it to turn the button off.</p>
+      <form id="rform" class="inline"><label>Worker URL <input name="url" type="url" placeholder="https://legends-stats-reader.….workers.dev" value="${esc(S.reader?.url)}"></label>
+        <button class="btn primary">Save</button></form></div>
+
     <div class="panel"><h2>Bot access</h2>
       <p class="hint">Another bot can fetch the latest WoE and WoC image: the one an officer last downloaded, copied or posted. Give the bot owner these details privately. Replacing the key cuts off the old one.</p>
       ${S.bot?.key ? `<dl class="botinfo"><dt>Project</dt><dd><code>${esc(app.options.projectId)}</code></dd>
@@ -53,6 +59,11 @@ export function renderAdmin(view) {
   const fail = (e) => toast(e.message, 'error');
   view.querySelectorAll('[data-role]').forEach((s) => { s.onchange = () => setDoc(doc(db, 'users', s.dataset.role), { role: s.value }, { merge: true }).catch(fail); });
   view.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => confirm(`Remove ${b.dataset.rm}?`) && deleteDoc(doc(db, 'users', b.dataset.rm)).catch(fail); });
+  view.querySelector('#rform').onsubmit = (e) => {
+    e.preventDefault(); const url = e.target.url.value.trim();
+    (url ? setDoc(doc(db, 'config', 'reader'), { url }) : deleteDoc(doc(db, 'config', 'reader')))
+      .then(() => toast(url ? 'Screenshot reader saved.' : 'Screenshot reader turned off.')).catch(fail);
+  };
   view.querySelector('#uadd').onsubmit = (e) => {
     e.preventDefault(); const f = e.target;
     setDoc(doc(db, 'users', f.email.value.trim().toLowerCase()), { username: f.username.value.trim(), role: f.role.value, addedAt: Date.now() })

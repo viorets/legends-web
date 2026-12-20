@@ -1,0 +1,7 @@
+name = "legends-stats-reader"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Gemini model; the -latest alias follows Google's newest Flash-Lite. Flash-Lite reads a screenshot in about 3 seconds.
+MODEL = "gemini-flash-lite-latest"

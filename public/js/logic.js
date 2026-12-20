@@ -257,3 +257,71 @@ export function aggregateStats(records, members = {}) {
   });
   return { wars, cols, players: list };
 }
+
+// Columns the Statistics pages and the Dashboard show, in this order. Every column of the CSV is still saved.
+export const SHOWN_COLS = {
+  woe: ['kill', 'death', 'resurrect', 'expel'],
+  woc: ['kill', 'death', 'resurrect', 'emperiumdmg'],
+  all: ['kill', 'death', 'resurrect', 'expel'],
+};
+/** The shown columns of `cols` for a war (or 'all'); a file with none of them (the game changed its columns) shows all. */
+export function shownCols(cols, scope) {
+  const want = SHOWN_COLS[scope] || [];
+  const got = want.map((k) => cols.find((c) => c.key === k)).filter(Boolean);
+  return got.length ? got : cols;
+}
+
+/** Screenshots read by Gemini (one result per picture: {columns, rows: [{name, no, values}]}) as one war result.
+ *  A player on two pictures (scrolled lists overlap, and the viewer's own row is pinned on every one) is one row:
+ *  joined by member number, else by loose name; a cell empty on one picture is filled from another. Rows are ranked
+ *  by Kill, high first, like the game's list; ties keep the order they were seen in. Same columns and row shape as
+ *  parseStatsCsv: {rank, name, v}, plus no (member number from Gemini, '' when none) and read (the name as read). */
+export function mergeShots(results) {
+  const key = (h) => String(h).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const cols = []; const players = new Map(); let seen = 0;
+  for (const res of results) {
+    const at = (res.columns || []).map((h) => {
+      const k = key(h);
+      if (k && !cols.some((c) => c.key === k)) cols.push({ key: k, label: String(h).replace(/[^\p{L}\p{N} ]/gu, '').trim() });
+      return k;
+    });
+    for (const r of res.rows || []) {
+      const name = String(r.name || '').trim(); if (!name) continue;
+      const no = r.no ? String(r.no) : '';
+      const id = no ? `#${no}` : `n:${nameKey(name) || name}`;
+      const p = players.get(id) || { name, read: name, no, v: {}, order: seen++ };
+      at.forEach((k, i) => { const x = r.values?.[i]; if (k && (p.v[k] === undefined || p.v[k] === null) && Number.isFinite(x)) p.v[k] = x; });
+      players.set(id, p);
+    }
+  }
+  const rows = [...players.values()];
+  rows.forEach((p) => cols.forEach((c) => { if (!(c.key in p.v)) p.v[c.key] = null; }));
+  const kill = cols.some((c) => c.key === 'kill') ? 'kill' : cols[0]?.key;
+  rows.sort((a, b) => (kill ? (b.v[kill] ?? -1) - (a.v[kill] ?? -1) : 0) || a.order - b.order);
+  return { cols, rows: rows.map(({ order, ...p }, i) => ({ rank: i + 1, ...p })) };
+}
+
+// Decorated in-game names ("★RђiпO★", "ŚmĭⓁĭnG★", "PENŦOR") compared as the letters a player would type: accents
+// dropped, enclosed and full-width letters made plain (NFKD), and look-alike letters from other alphabets mapped.
+const LOOKALIKE = { 'я': 'r', 'т': 't', 'ђ': 'h', 'п': 'n', 'ɧ': 'h', 'ɪ': 'i', 'ɴ': 'n', 'ʀ': 'r', 'ʏ': 'y',
+  'ᴍ': 'm', 'ᴋ': 'k', 'ᴛ': 't', 'ᴇ': 'e', 'ᴀ': 'a', '¥': 'y', 'ŧ': 't', '†': 't', 'ø': 'o', 'ð': 'd', 'đ': 'd',
+  'ł': 'l', 'ı': 'i', 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'к': 'k', 'м': 'm', 'н': 'h',
+  'в': 'b', 'и': 'n', 'у': 'y' };
+export const foldName = (s) => [...String(s || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()]
+  .map((c) => LOOKALIKE[c] ?? c).join('').replace(/[・･]/g, '').replace(/[^0-9a-z฀-๿぀-鿿가-힯]/g, ''); // ・ sits in the kana block
+
+/** True when two names are the same player once folded: equal, one holding the other (prefixes such as "斗母"), or at
+ *  most one letter in four different. Used to accept a member Gemini picked only when the names agree. */
+export function sameName(a, b) {
+  const x = foldName(a); const y = foldName(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const [s, l] = x.length <= y.length ? [x, y] : [y, x];
+  if (s.length >= 3 && l.includes(s)) return true;
+  const d = Array.from({ length: s.length + 1 }, (_, i) => i);
+  for (let j = 1; j <= l.length; j++) {
+    let prev = d[0]; d[0] = j;
+    for (let i = 1; i <= s.length; i++) { const t = d[i]; d[i] = Math.min(d[i] + 1, d[i - 1] + 1, prev + (s[i - 1] === l[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return d[s.length] <= Math.floor(l.length / 4);
+}
