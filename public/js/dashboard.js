@@ -11,6 +11,7 @@ const SCOPES = { all: 'All', woe: 'WoE', woc: 'WoC' };
 const ORDER = ['kill', 'assist', 'death', 'resurrect', 'expel', 'damage', 'healing', 'emperiumdmg', 'shardsacquired', 'capturetime'];
 const rankCol = (k) => (ORDER.includes(k) ? ORDER.indexOf(k) : ORDER.length);
 const fmtDate = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDay = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const monthName = (m) => new Date(`${m}-01T12:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 const fmt = (n) => (n === null || n === undefined ? '–' : Math.abs(n) >= 100 || Number.isInteger(n) ? Math.round(n).toLocaleString('en-US') : n.toFixed(1));
 // Big numbers in tiles and top cards: 4.94B, 2.7M, 12.3K.
@@ -18,13 +19,16 @@ const short = (n) => (n === null || n === undefined ? '–' : Math.abs(n) >= 1e9
   : Math.abs(n) >= 1e4 ? `${(n / 1e3).toFixed(1)}K` : fmt(n));
 
 let records = null; // every stats doc, reloaded on each visit
-const st = { scope: 'all', month: '', mode: 'sum', q: '', sort: { key: '', dir: -1 }, open: new Set() };
+// period: '' all time, 'm:YYYY-MM' a month, 'w:woe_YYYY-MM-DD' one war.
+const st = { scope: 'all', period: '', mode: 'sum', q: '', sort: { key: '', dir: -1 }, open: new Set() };
 
 const value = (p, k) => (p.n[k] ? (st.mode === 'avg' ? p.sum[k] / p.n[k] : p.sum[k]) : null);
 const jobImg = (job, px = 24) => (job ? `<img class="sj" src="${icon(job)}" alt="${esc(job)}" title="${esc(job)}" width="${px}" height="${px}">` : '<span class="sj none" title="Class unknown">?</span>');
 
 function chosen() {
-  return records.filter((r) => (st.scope === 'all' || r.war === st.scope) && (!st.month || r.date.startsWith(st.month)));
+  const [kind, v] = [st.period.slice(0, 2), st.period.slice(2)];
+  return records.filter((r) => (st.scope === 'all' || r.war === st.scope)
+    && (!st.period || (kind === 'm:' ? r.date.startsWith(v) : `${r.war}_${r.date}` === v)));
 }
 
 /** Search and the shared filter bar. Classes count any class the player played; non-members show only with no filter. */
@@ -107,25 +111,33 @@ export async function renderDashboard(view) {
 }
 
 function draw(view) {
-  const months = [...new Set(records.map((r) => r.date.slice(0, 7)))].sort().reverse();
-  if (st.month && !months.includes(st.month)) st.month = '';
+  // Months and single wars that have a result in the chosen war type, newest first.
+  const inScope = records.filter((r) => st.scope === 'all' || r.war === st.scope).sort((a, b) => b.date.localeCompare(a.date) || a.war.localeCompare(b.war));
+  const months = [...new Set(inScope.map((r) => r.date.slice(0, 7)))];
+  const periods = ['', ...months.map((m) => `m:${m}`), ...inScope.map((r) => `w:${r.war}_${r.date}`)];
+  if (!periods.includes(st.period)) st.period = '';
+  const opt = (v, text) => `<option value="${esc(v)}" ${v === st.period ? 'selected' : ''}>${esc(text)}</option>`;
   const recs = chosen().sort((a, b) => a.date.localeCompare(b.date));
   const agg = aggregateStats(recs, S.members);
   agg.cols.sort((a, b) => rankCol(a.key) - rankCol(b.key));
-  agg.cols = shownCols(agg.cols, st.scope); // SHOWN_COLS in logic.js: table, history and top-5 cards
+  // SHOWN_COLS in logic.js (table, history and top-5 cards); under All, a period holding one war type uses that war's.
+  const kinds = [...new Set(recs.map((r) => r.war))];
+  agg.cols = shownCols(agg.cols, st.scope === 'all' && kinds.length === 1 ? kinds[0] : st.scope);
   const seg = (name, opts, cur) => `<div class="seg" role="group" aria-label="${name}">${Object.entries(opts).map(([k, v]) =>
     `<button type="button" data-${name.toLowerCase()}="${k}" aria-pressed="${k === cur}">${v}</button>`).join('')}</div>`;
   view.innerHTML = `<section class="stats dash">
     <div class="bar"><h1>Statistics Dashboard</h1><span class="sp"></span>
       ${seg('War', SCOPES, st.scope)}
-      <label>Period <select id="db-month"><option value="">All time</option>${months.map((m) => `<option value="${m}" ${m === st.month ? 'selected' : ''}>${esc(monthName(m))}</option>`).join('')}</select></label></div>
+      <label>Period <select id="db-period">${opt('', 'All time')}
+        ${months.length ? `<optgroup label="Month">${months.map((m) => opt(`m:${m}`, monthName(m))).join('')}</optgroup>` : ''}
+        ${inScope.length ? `<optgroup label="One war">${inScope.map((r) => opt(`w:${r.war}_${r.date}`, `${WAR[r.war]} · ${fmtDay(r.date)}`)).join('')}</optgroup>` : ''}</select></label></div>
     <p class="hint">Every saved WoE and WoC result, one row per player. Players are joined by member number, so a renamed member stays one row; players not in Members are joined by name.</p>
     ${records.length ? `${tiles(agg, recs)}<div id="db-tops"></div>
       <div class="st-find"><label>Search <input type="search" id="db-q" placeholder="Player name or member number" value="${esc(st.q)}"></label>
         ${seg('Show', { sum: 'Totals', avg: 'Per war' }, st.mode)}${filterBar()}</div>
       <div id="db-out"></div>` : '<p class="empty-note">No war result saved yet. Upload a CSV in Statistics → WoE or WoC.</p>'}</section>`;
   view.querySelectorAll('[data-war]').forEach((b) => { b.onclick = () => { st.scope = b.dataset.war; draw(view); }; });
-  view.querySelector('#db-month').onchange = (e) => { st.month = e.target.value; draw(view); };
+  view.querySelector('#db-period').onchange = (e) => { st.period = e.target.value; draw(view); };
   if (!records.length) return;
   const out = view.querySelector('#db-out'); const topsEl = view.querySelector('#db-tops');
   const redraw = (focusKey) => {
