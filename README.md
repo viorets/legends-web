@@ -34,7 +34,7 @@ Locally the app talks to the emulators with the `demo-legends` project, so nothi
   The pages show only some columns (`SHOWN_COLS` in `js/logic.js`: WoE Kill, Death, Resurrect, Expel; WoC Kill, Death,
   Resurrect, Emperium Dmg; the Dashboard's All the WoE four); every column of the file is still saved.
   Statistics → Dashboard (`#/stats/all`) adds them all up, one row per player across wars (joined by member number), with
-  summary tiles, top-5 cards, Totals or Per war, and each player's war-by-war history.
+  a Period of All time, one month or one war (listed for the chosen All / WoE / WoC), summary tiles, top-5 cards, Totals or Per war, and each player's war-by-war history.
 - `config/classes`: `{list: [{name, icon?}]}`, edited in Admin → Classes. Without it the 25 built-in classes in `js/data.js` apply;
   `icon` is a 64 px data URL for classes added in Admin, built-ins use `public/icons/`.
 
