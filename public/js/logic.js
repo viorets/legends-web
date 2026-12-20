@@ -257,3 +257,16 @@ export function aggregateStats(records, members = {}) {
   });
   return { wars, cols, players: list };
 }
+
+// Columns the Statistics pages and the Dashboard show, in this order. Every column of the CSV is still saved.
+export const SHOWN_COLS = {
+  woe: ['kill', 'death', 'resurrect', 'expel'],
+  woc: ['kill', 'death', 'resurrect', 'emperiumdmg'],
+  all: ['kill', 'death', 'resurrect', 'expel'],
+};
+/** The shown columns of `cols` for a war (or 'all'); a file with none of them (the game changed its columns) shows all. */
+export function shownCols(cols, scope) {
+  const want = SHOWN_COLS[scope] || [];
+  const got = want.map((k) => cols.find((c) => c.key === k)).filter(Boolean);
+  return got.length ? got : cols;
+}

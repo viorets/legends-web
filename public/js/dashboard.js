@@ -1,16 +1,12 @@
 import { db, collection, getDocs } from './firebase.js';
 import { S, esc, icon } from './data.js';
-import { aggregateStats } from './logic.js';
+import { aggregateStats, shownCols } from './logic.js';
 import { filterBar, wireFilters, matches, filterClasses } from './filters.js';
 
 // Statistics → Dashboard: every saved war result (stats/*), one row per player across wars, joined by member number.
 // Summary tiles and top-5 cards above the table; every column sorts; a player's row opens their war-by-war history.
 const WAR = { woe: 'WoE', woc: 'WoC' };
 const SCOPES = { all: 'All', woe: 'WoE', woc: 'WoC' };
-// Top-5 cards, in this order when the column exists in the chosen wars.
-const TOPS = ['kill', 'damage', 'assist', 'healing', 'resurrect', 'emperiumdmg'];
-// All (WoE and WoC together): only these columns, in this order, in the table, the history and the top-5 cards.
-const ALL_COLS = ['kill', 'death', 'resurrect', 'expel'];
 // Column order when WoE and WoC are shown together: shared columns first, then WoE's, then WoC's; unknown ones last.
 const ORDER = ['kill', 'assist', 'death', 'resurrect', 'expel', 'damage', 'healing', 'emperiumdmg', 'shardsacquired', 'capturetime'];
 const rankCol = (k) => (ORDER.includes(k) ? ORDER.indexOf(k) : ORDER.length);
@@ -68,7 +64,7 @@ function tiles(agg, recs) {
 
 /** Top 5 per key column, by the current Totals / Per war choice; the bar is the value against the leader's. */
 function tops(agg, players) {
-  const cards = (st.scope === 'all' ? ALL_COLS : TOPS).map((k) => agg.cols.find((c) => c.key === k)).filter(Boolean).slice(0, 4).map((c) => {
+  const cards = agg.cols.slice(0, 4).map((c) => {
     const top = players.filter((p) => p.n[c.key]).sort((a, b) => value(b, c.key) - value(a, c.key)).slice(0, 5);
     const max = top.length ? value(top[0], c.key) : 0;
     return `<section class="top5"><h3>${esc(c.label)}<small>${st.mode === 'avg' ? 'per war' : 'total'}</small></h3>
@@ -116,7 +112,7 @@ function draw(view) {
   const recs = chosen().sort((a, b) => a.date.localeCompare(b.date));
   const agg = aggregateStats(recs, S.members);
   agg.cols.sort((a, b) => rankCol(a.key) - rankCol(b.key));
-  if (st.scope === 'all') agg.cols = ALL_COLS.map((k) => agg.cols.find((c) => c.key === k)).filter(Boolean);
+  agg.cols = shownCols(agg.cols, st.scope); // SHOWN_COLS in logic.js: table, history and top-5 cards
   const seg = (name, opts, cur) => `<div class="seg" role="group" aria-label="${name}">${Object.entries(opts).map(([k, v]) =>
     `<button type="button" data-${name.toLowerCase()}="${k}" aria-pressed="${k === cur}">${v}</button>`).join('')}</div>`;
   view.innerHTML = `<section class="stats dash">

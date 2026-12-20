@@ -1,6 +1,6 @@
 import { db, collection, query, where, getDocs, getDoc, doc, setDoc, deleteDoc } from './firebase.js';
 import { S, esc, icon, toast, memberKeys, nameKey, defaultJob, sortNo } from './data.js';
-import { statsFileInfo, parseStatsCsv, warDayOf, boardJobs } from './logic.js';
+import { statsFileInfo, parseStatsCsv, warDayOf, boardJobs, shownCols } from './logic.js';
 import { fontCSS, download } from './export.js';
 import { filterBar, wireFilters, matches } from './filters.js';
 
@@ -83,7 +83,8 @@ const th = (k, cols, n = !(k in LABEL)) => `<th scope="col" class="${n ? 'n' : '
   <button class="sorth" data-sort="${esc(k)}">${esc(label(k, cols))}<span class="arr">${sort.key === k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</span></button></th>`;
 
 function draftView() {
-  const d = draft; const all = S.classes.map((c) => c.name);
+  // Every column of the file is saved; only the shown ones (SHOWN_COLS in logic.js) are listed here.
+  const d = { ...draft, cols: shownCols(draft.cols, draft.war) }; const all = S.classes.map((c) => c.name);
   const unknown = d.rows.filter((r) => !r.no).length; const guessed = d.rows.filter((r) => r.from === 'guess').length;
   const opts = (r) => {
     const list = r.no ? [...new Set([...(S.members[r.no]?.jobs || []), ...(r.job ? [r.job] : [])])] : all;
@@ -111,7 +112,7 @@ const keep = (r) => {
     && matches(S.members[r.no], r.job);
 };
 function sheet(rec) {
-  const cols = rec.cols || []; const rows = sortRows(rec.rows.filter(keep), cols).map(({ r }) => r);
+  const cols = shownCols(rec.cols || [], rec.war); const rows = sortRows(rec.rows.filter(keep), cols).map(({ r }) => r);
   return `<div class="st-sheet" id="st-sheet">
     <header><img src="logo.png" alt="" width="72" height="72"><div><p class="st-t"><span>LEGENDS</span> ${WAR[rec.war].toUpperCase()} STATISTICS</p>
       <p class="st-k">${esc(fmtDate(rec.date))} · ${rows.length === rec.rows.length ? '' : `${rows.length} of `}${rec.rows.length} players</p></div></header>

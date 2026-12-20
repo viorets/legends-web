@@ -215,3 +215,12 @@ test('aggregateStats joins players across wars by member number and sums each co
   assert.deepEqual(p.hist.map((h) => h.date), ['2026-12-13', '2026-12-17']);
   const g = a.players.find((x) => x.id === 'n:Guest'); assert.deepEqual([g.sum, g.n], [{ kill: 5 }, { kill: 1 }]);
 });
+
+test('shownCols: WoE Kill/Death/Resurrect/Expel, WoC Kill/Death/Resurrect/Emperium Dmg, all columns for an unknown file', async () => {
+  const { shownCols } = await import('../public/js/logic.js');
+  const c = (...k) => k.map((key) => ({ key, label: key }));
+  assert.deepEqual(shownCols(c('kill', 'assist', 'death', 'resurrect', 'expel', 'damage'), 'woe').map((x) => x.key), ['kill', 'death', 'resurrect', 'expel']);
+  assert.deepEqual(shownCols(c('kill', 'death', 'shardsacquired', 'capturetime', 'healing', 'resurrect', 'emperiumdmg'), 'woc').map((x) => x.key), ['kill', 'death', 'resurrect', 'emperiumdmg']);
+  assert.deepEqual(shownCols(c('kill', 'death', 'resurrect', 'expel', 'emperiumdmg'), 'all').map((x) => x.key), ['kill', 'death', 'resurrect', 'expel']);
+  assert.deepEqual(shownCols(c('score', 'mvp'), 'woe').map((x) => x.key), ['score', 'mvp']);
+});
